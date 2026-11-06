@@ -22,10 +22,6 @@ function Stub({ title, body, back, next }: { title: string; body: string; back: 
   );
 }
 
-export function TalkStep() {
-  return <Stub title="Talk" body="The voice conversation lands here next." back="fields" next="review" />;
-}
-
 export function ReviewStep() {
   return <Stub title="Review" body="Read back and correct answers by voice." back="talk" next="export" />;
 }

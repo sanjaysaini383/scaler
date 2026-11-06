@@ -4,7 +4,8 @@ import { Container } from "@/components/ui/Container";
 import { Stepper } from "./Stepper";
 import { IntakeStep } from "./steps/IntakeStep";
 import { FieldsStep } from "./steps/FieldsStep";
-import { TalkStep, ReviewStep, ExportStep } from "./steps/Placeholders";
+import { TalkStep } from "./steps/TalkStep";
+import { ReviewStep, ExportStep } from "./steps/Placeholders";
 import { useSession, progressOf, type Step } from "@/store/session";
 
 const components: Record<Step, ComponentType> = {
