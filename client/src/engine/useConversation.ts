@@ -26,17 +26,19 @@ interface Options {
   language: LanguageCode;
   answers: Record<string, Answer>;
   useClaude: boolean;
+  /** Start at this field instead of the first unanswered one. */
+  startAt?: number | null;
   setAnswer: (a: Answer) => void;
   onFinished: () => void;
 }
 
 let turnSeq = 0;
 
-export function useConversation({ form, language, answers, useClaude, setAnswer, onFinished }: Options) {
+export function useConversation({ form, language, answers, useClaude, startAt, setAnswer, onFinished }: Options) {
   const recognition = useSpeechRecognition();
   const synthesis = useSpeechSynthesis();
 
-  const [index, setIndex] = useState(() => firstUnanswered(form, answers));
+  const [index, setIndex] = useState(() => (startAt != null ? startAt : firstUnanswered(form, answers)));
   const [phase, setPhase] = useState<Phase>("idle");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -219,13 +221,15 @@ export function useConversation({ form, language, answers, useClaude, setAnswer,
   const start = useCallback(async () => {
     const run = ++runRef.current;
     setTurns([]);
+    // Resuming at a chosen field (from Review) skips the greeting.
+    if (startAt != null && startAt < fields.length) return ask(startAt, run);
     const i = firstUnanswered(form, answers);
     if (i >= fields.length) return finish(run);
     const intro = phrase("intro", pLang, { n: fields.length });
     push("arzi", "info", intro, pLang);
     await say(intro, pLang, run);
     await ask(i, run);
-  }, [form, answers, fields.length, pLang, push, say, ask, finish]);
+  }, [form, answers, fields.length, startAt, pLang, push, say, ask, finish]);
 
   const pause = useCallback(() => {
     runRef.current++;

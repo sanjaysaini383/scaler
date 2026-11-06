@@ -22,10 +22,6 @@ function Stub({ title, body, back, next }: { title: string; body: string; back: 
   );
 }
 
-export function ReviewStep() {
-  return <Stub title="Review" body="Read back and correct answers by voice." back="talk" next="export" />;
-}
-
 export function ExportStep() {
   return <Stub title="Print" body="Download the filled form and the document checklist." back="review" />;
 }

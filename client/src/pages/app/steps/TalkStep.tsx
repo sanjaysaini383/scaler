@@ -57,10 +57,10 @@ function TurnBubble({ turn }: { turn: Turn }) {
 }
 
 export function TalkStep() {
-  const { form, language, answers, engine, setAnswer, setStep } = useSession();
+  const { form, language, answers, engine, resumeAt, setResumeAt, setAnswer, setStep } = useSession();
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(resumeAt != null);
   const logRef = useRef<HTMLOListElement>(null);
   const support = getVoiceSupport();
 
@@ -69,9 +69,18 @@ export function TalkStep() {
     language,
     answers,
     useClaude: engine === "claude",
+    startAt: resumeAt,
     setAnswer,
     onFinished: () => setTimeout(() => setStep("review"), 600),
   });
+
+  // Arriving from Review's "re-ask": begin on that field straight away.
+  useEffect(() => {
+    if (resumeAt == null) return;
+    setResumeAt(null);
+    void convo.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });

@@ -5,7 +5,8 @@ import { Stepper } from "./Stepper";
 import { IntakeStep } from "./steps/IntakeStep";
 import { FieldsStep } from "./steps/FieldsStep";
 import { TalkStep } from "./steps/TalkStep";
-import { ReviewStep, ExportStep } from "./steps/Placeholders";
+import { ReviewStep } from "./steps/ReviewStep";
+import { ExportStep } from "./steps/Placeholders";
 import { useSession, progressOf, type Step } from "@/store/session";
 
 const components: Record<Step, ComponentType> = {
