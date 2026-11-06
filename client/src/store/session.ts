@@ -1,0 +1,79 @@
+import { create } from "zustand";
+import type { Answer, AnswerMap, FormSchema } from "@/forms/types";
+import { DEFAULT_LANGUAGE, type LanguageCode } from "@/lib/languages";
+
+export type Step = "intake" | "fields" | "talk" | "review" | "export";
+
+export const STEPS: { id: Step; label: string }[] = [
+  { id: "intake", label: "Form" },
+  { id: "fields", label: "Fields" },
+  { id: "talk", label: "Talk" },
+  { id: "review", label: "Review" },
+  { id: "export", label: "Print" },
+];
+
+export type EngineKind = "unknown" | "local" | "claude";
+
+interface SessionState {
+  language: LanguageCode;
+  form: FormSchema | null;
+  answers: AnswerMap;
+  step: Step;
+  engine: EngineKind;
+  extracting: boolean;
+  error: string | null;
+
+  setLanguage: (language: LanguageCode) => void;
+  setForm: (form: FormSchema | null) => void;
+  patchForm: (patch: Partial<FormSchema>) => void;
+  setStep: (step: Step) => void;
+  setAnswer: (answer: Answer) => void;
+  clearAnswer: (fieldId: string) => void;
+  setEngine: (engine: EngineKind) => void;
+  setExtracting: (extracting: boolean) => void;
+  setError: (error: string | null) => void;
+  reset: () => void;
+}
+
+const initial = {
+  language: DEFAULT_LANGUAGE,
+  form: null,
+  answers: {},
+  step: "intake" as Step,
+  engine: "unknown" as EngineKind,
+  extracting: false,
+  error: null,
+};
+
+export const useSession = create<SessionState>((set) => ({
+  ...initial,
+
+  setLanguage: (language) => set({ language }),
+  setForm: (form) => set({ form, answers: {}, error: null }),
+  patchForm: (patch) => set((s) => (s.form ? { form: { ...s.form, ...patch } } : {})),
+  setStep: (step) => set({ step }),
+  setAnswer: (answer) => set((s) => ({ answers: { ...s.answers, [answer.fieldId]: answer } })),
+  clearAnswer: (fieldId) =>
+    set((s) => {
+      const next = { ...s.answers };
+      delete next[fieldId];
+      return { answers: next };
+    }),
+  setEngine: (engine) => set({ engine }),
+  setExtracting: (extracting) => set({ extracting }),
+  setError: (error) => set({ error }),
+  reset: () => set({ ...initial }),
+}));
+
+/** Index of a step in the flow, for progress and navigation. */
+export function stepIndex(step: Step): number {
+  return STEPS.findIndex((s) => s.id === step);
+}
+
+/** How many required fields have an answer. */
+export function progressOf(form: FormSchema | null, answers: AnswerMap): { done: number; total: number } {
+  if (!form) return { done: 0, total: 0 };
+  const total = form.fields.length;
+  const done = form.fields.filter((f) => answers[f.id] && answers[f.id].source !== "skipped").length;
+  return { done, total };
+}
