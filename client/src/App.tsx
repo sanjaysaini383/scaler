@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/ui/Container";
+import Landing from "@/pages/landing/Landing";
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -16,7 +17,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<Shell />}>
-          <Route index element={<Placeholder title="Arzi" />} />
+          <Route index element={<Landing />} />
           <Route path="app" element={<Placeholder title="Workspace" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
