@@ -100,6 +100,34 @@ export const LocalizationOut = z.object({
 });
 export type Localization = z.infer<typeof LocalizationOut>;
 
+export const ValidationOut = z.object({
+  status: z.enum(["ok", "clarify"]),
+  value: z.string().describe("Value to write on the form, formatted; empty when clarifying"),
+  native: z.string().nullable().describe("The answer in the user's own script when it differs from value"),
+  confidence: z.enum(["high", "medium", "low"]),
+  message_local: z.string().nullable().describe("Short spoken follow-up in the user's language, only when clarifying"),
+  message_en: z.string().nullable(),
+});
+export type Validation = z.infer<typeof ValidationOut>;
+
+export const ValidateRequest = z.object({
+  language: z.enum(LANGUAGE_CODES),
+  transcript: z.string().min(1).max(600),
+  question: z.string(),
+  field: z.object({
+    id: z.string(),
+    label: z.string(),
+    type: z.enum(FIELD_TYPES),
+    required: z.boolean(),
+    uppercase: z.boolean().optional(),
+    example: z.string().nullable().optional(),
+    hint: z.string().nullable().optional(),
+    options: z.array(z.object({ value: z.string(), label: z.string() })).nullable().optional(),
+  }),
+  /** What the offline rules engine made of it, for Claude to confirm or correct. */
+  local: z.object({ status: z.enum(["ok", "clarify"]), value: z.string() }).optional(),
+});
+
 /** Request bodies. */
 export const ExtractRequest = z.object({
   image: z.object({

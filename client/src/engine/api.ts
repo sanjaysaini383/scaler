@@ -1,6 +1,7 @@
-import type { FormField, FormImage, FormSchema, RequiredDocument } from "@/forms/types";
+import type { Confidence, FormField, FormImage, FormSchema, Localized, RequiredDocument } from "@/forms/types";
 import type { LanguageCode } from "@/lib/languages";
 import { splitDataUrl } from "@/lib/image";
+import type { ValidationResult } from "./types";
 
 export interface Health {
   ok: boolean;
@@ -52,6 +53,54 @@ export async function getHealth(): Promise<Health> {
 }
 
 export type FormPatch = Partial<Pick<FormSchema, "title" | "titleLocal" | "issuer" | "category" | "declaration" | "fields" | "documents">>;
+
+interface ValidateResponse {
+  status: "ok" | "clarify";
+  value: string;
+  native: string | null;
+  confidence: Confidence;
+  message: Localized | null;
+}
+
+/** Ask Claude to interpret one spoken answer. Times out quickly so the conversation never stalls. */
+export async function validateWithClaude(
+  field: FormField,
+  transcript: string,
+  language: LanguageCode,
+  question: string,
+  local?: { status: "ok" | "clarify"; value: string },
+): Promise<ValidationResult> {
+  const res = await request<ValidateResponse>(
+    "/api/validate",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        language,
+        transcript,
+        question,
+        field: {
+          id: field.id,
+          label: field.label,
+          type: field.type,
+          required: field.required,
+          uppercase: !!field.uppercase,
+          example: field.example ?? null,
+          hint: field.hint?.en ?? null,
+          options: field.options?.map((o) => ({ value: o.value, label: o.label.en })) ?? null,
+        },
+        local,
+      }),
+    },
+    20_000,
+  );
+  return {
+    status: res.status,
+    value: res.value,
+    native: res.native ?? undefined,
+    confidence: res.confidence,
+    message: res.message ?? undefined,
+  };
+}
 
 /** Ask Claude to read a photographed or PDF form into fields. */
 export async function extractForm(image: FormImage, language: LanguageCode): Promise<FormPatch> {
