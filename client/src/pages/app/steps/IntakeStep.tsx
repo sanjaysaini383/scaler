@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { LanguagePicker } from "@/components/ui/LanguagePicker";
 import { SAMPLE_FORMS } from "@/forms/samples";
+import { demoAnswersFor } from "@/forms/samples/demo";
 import type { FormSchema } from "@/forms/types";
 import { fileToFormImage, isSupportedFormFile } from "@/lib/image";
 import { useSession } from "@/store/session";
@@ -39,7 +40,7 @@ function SampleCard({ form, onPick }: { form: FormSchema; onPick: (f: FormSchema
 }
 
 export function IntakeStep() {
-  const { language, setLanguage, setForm, setStep, setExtracting, setError } = useSession();
+  const { language, setLanguage, setForm, setStep, setExtracting, setError, setAnswer } = useSession();
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -144,6 +145,22 @@ export function IntakeStep() {
             </li>
           ))}
         </ul>
+        <p className="mt-4 text-sm text-ink-500">
+          No microphone handy?{" "}
+          <button
+            type="button"
+            onClick={() => {
+              const form = SAMPLE_FORMS[0];
+              setForm(form);
+              for (const a of Object.values(demoAnswersFor(form))) setAnswer(a);
+              setStep("review");
+            }}
+            className="font-medium text-indigo-700 underline-offset-2 hover:underline"
+          >
+            See a completed example
+          </button>{" "}
+          to jump straight to review and print.
+        </p>
       </div>
     </div>
   );

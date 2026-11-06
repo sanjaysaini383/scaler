@@ -86,6 +86,22 @@ export function TalkStep() {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
   }, [convo.turns.length]);
 
+  // Space toggles the mic when the user is not typing; Escape pauses.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (e.code === "Space" && started) {
+        e.preventDefault();
+        void convo.toggle();
+      } else if (e.key === "Escape" && started) {
+        convo.pause();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [started, convo]);
+
   if (!form || !convo.field) return null;
   const field = convo.field;
   const lang = getLanguage(language);

@@ -48,24 +48,21 @@ function ConversationCard() {
           </span>
         </div>
 
-        <div className="mt-5 space-y-3">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={"q-" + i}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35 }}
-              className="flex items-start gap-3"
-            >
-              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-indigo-900 text-paper-50">
-                <Volume2 className="size-4" aria-hidden />
-              </span>
-              <p lang="hi" className="rounded-2xl rounded-tl-sm bg-indigo-100/70 px-4 py-2.5 text-[15px] leading-relaxed text-indigo-900">
-                {step.q}
-              </p>
-            </motion.div>
-          </AnimatePresence>
+        <div className="mt-5 min-h-[7.5rem] space-y-3">
+          <motion.div
+            key={"q-" + i}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="flex items-start gap-3"
+          >
+            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-indigo-900 text-paper-50">
+              <Volume2 className="size-4" aria-hidden />
+            </span>
+            <p lang="hi" className="rounded-2xl rounded-tl-sm bg-indigo-100/70 px-4 py-2.5 text-[15px] leading-relaxed text-indigo-900">
+              {step.q}
+            </p>
+          </motion.div>
 
           <AnimatePresence>
             {phase !== "ask" && (
@@ -115,14 +112,14 @@ function ConversationCard() {
       <motion.div
         animate={{ y: [0, -6, 0] }}
         transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute -left-6 top-10 hidden items-center gap-1.5 rounded-full bg-paper-50 px-3.5 py-2 text-sm font-medium shadow-soft hairline sm:flex"
+        className="absolute -left-6 -top-5 hidden items-center gap-1.5 rounded-full bg-paper-50 px-3.5 py-2 text-sm font-medium shadow-soft hairline sm:flex"
       >
         <Ban className="size-4 text-rose-600" aria-hidden /> No typing. At all.
       </motion.div>
       <motion.div
         animate={{ y: [0, 6, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
-        className="absolute -right-4 bottom-10 hidden items-center gap-1.5 rounded-full bg-paper-50 px-3.5 py-2 text-sm font-medium shadow-soft hairline sm:flex"
+        className="absolute -right-6 -bottom-5 hidden items-center gap-1.5 rounded-full bg-paper-50 px-3.5 py-2 text-sm font-medium shadow-soft hairline sm:flex"
       >
         <Sparkles className="size-4 text-saffron-500" aria-hidden /> Print-ready PDF
       </motion.div>
@@ -137,7 +134,7 @@ export function Hero() {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 -top-40 h-[520px] bg-[radial-gradient(60%_60%_at_30%_40%,rgb(224_122_31/0.18),transparent_70%),radial-gradient(50%_50%_at_80%_20%,rgb(49_46_129/0.14),transparent_70%)]"
       />
-      <Container className="grid items-center gap-14 py-16 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:py-28">
+      <Container className="grid items-center gap-14 pb-12 pt-16 sm:pb-16 sm:pt-24 lg:grid-cols-[1.1fr_1fr] lg:pb-20 lg:pt-28">
         <div className="animate-fade-up">
           <Badge tone="saffron" className="mb-6">
             <Mic className="size-3.5" aria-hidden /> Voice-first · Built for Bharat
