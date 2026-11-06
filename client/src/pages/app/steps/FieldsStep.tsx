@@ -5,9 +5,11 @@ import { FieldTypeIcon } from "@/components/ui/FieldTypeIcon";
 import { localized } from "@/forms/types";
 import { useSession } from "@/store/session";
 import { getLanguage } from "@/lib/languages";
+import { useFormPreparation } from "@/engine/useFormPreparation";
 
 export function FieldsStep() {
   const { form, language, engine, extracting, error, setStep, setForm } = useSession();
+  useFormPreparation();
   if (!form) return null;
   const lang = getLanguage(language);
   const hasLocalised = form.fields.length > 0 && form.fields.every((f) => !!f.question[language]);

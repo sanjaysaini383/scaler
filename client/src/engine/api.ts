@@ -1,0 +1,118 @@
+import type { FormField, FormImage, FormSchema, RequiredDocument } from "@/forms/types";
+import type { LanguageCode } from "@/lib/languages";
+import { splitDataUrl } from "@/lib/image";
+
+export interface Health {
+  ok: boolean;
+  claude: boolean;
+  model: string | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit, timeoutMs = 120_000): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(path, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      signal: controller.signal,
+    });
+    const body = (await res.json().catch(() => ({}))) as { error?: string } & T;
+    if (!res.ok) throw new ApiError(body.error ?? "Request failed (" + res.status + ")", res.status);
+    return body;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let healthCache: { at: number; value: Health } | null = null;
+
+/** Is the API up, and does it have a Claude key? Cached for 30 seconds. */
+export async function getHealth(): Promise<Health> {
+  if (healthCache && Date.now() - healthCache.at < 30_000) return healthCache.value;
+  try {
+    const value = await request<Health>("/api/health", undefined, 4_000);
+    healthCache = { at: Date.now(), value };
+    return value;
+  } catch {
+    const value = { ok: false, claude: false, model: null };
+    healthCache = { at: Date.now(), value };
+    return value;
+  }
+}
+
+export type FormPatch = Partial<Pick<FormSchema, "title" | "titleLocal" | "issuer" | "category" | "declaration" | "fields" | "documents">>;
+
+/** Ask Claude to read a photographed or PDF form into fields. */
+export async function extractForm(image: FormImage, language: LanguageCode): Promise<FormPatch> {
+  const { mediaType, base64 } = splitDataUrl(image.dataUrl);
+  const res = await request<{ form: FormPatch }>("/api/extract", {
+    method: "POST",
+    body: JSON.stringify({ image: { mediaType, base64 }, language }),
+  });
+  return res.form;
+}
+
+interface LocalizeResponse {
+  titleLocal: string | null;
+  fields: { id: string; question: string; hint: string | null; options: { value: string; label: string; aliases: string[] }[] | null }[];
+  documents: { id: string; label: string }[];
+}
+
+/** Translate a form's questions into a language it does not have yet. */
+export async function localizeForm(form: FormSchema, language: LanguageCode): Promise<FormPatch> {
+  const res = await request<LocalizeResponse>("/api/localize", {
+    method: "POST",
+    body: JSON.stringify({
+      language,
+      title: form.title,
+      fields: form.fields.map((f) => ({
+        id: f.id,
+        label: f.label,
+        type: f.type,
+        question_en: f.question.en,
+        hint_en: f.hint?.en ?? null,
+        options: f.options?.map((o) => ({ value: o.value, label_en: o.label.en })) ?? null,
+      })),
+      documents: form.documents.map((d) => ({ id: d.id, label_en: d.label.en })),
+    }),
+  });
+
+  const byId = new Map(res.fields.map((f) => [f.id, f]));
+  const fields: FormField[] = form.fields.map((f) => {
+    const loc = byId.get(f.id);
+    if (!loc) return f;
+    return {
+      ...f,
+      question: { ...f.question, [language]: loc.question },
+      hint: f.hint ? { ...f.hint, ...(loc.hint ? { [language]: loc.hint } : {}) } : f.hint,
+      options: f.options?.map((o) => {
+        const lo = loc.options?.find((x) => x.value === o.value);
+        return lo
+          ? { ...o, label: { ...o.label, [language]: lo.label }, aliases: [...(o.aliases ?? []), ...lo.aliases] }
+          : o;
+      }),
+    };
+  });
+  const docById = new Map(res.documents.map((d) => [d.id, d.label]));
+  const documents: RequiredDocument[] = form.documents.map((d) => {
+    const label = docById.get(d.id);
+    return label ? { ...d, label: { ...d.label, [language]: label } } : d;
+  });
+
+  return {
+    fields,
+    documents,
+    titleLocal: res.titleLocal ? { ...(form.titleLocal ?? {}), [language]: res.titleLocal } : form.titleLocal,
+  };
+}

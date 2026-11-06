@@ -1,0 +1,126 @@
+import { z } from "zod";
+
+/**
+ * Shapes that Claude is asked to return. Structured outputs require every
+ * property to be present, so optional data is modelled as nullable.
+ */
+
+export const LANGUAGE_CODES = ["hi", "en", "kn", "ta", "bn", "te", "mr", "gu"] as const;
+export type LanguageCode = (typeof LANGUAGE_CODES)[number];
+
+export const LANGUAGE_NAMES: Record<LanguageCode, string> = {
+  hi: "Hindi",
+  en: "English",
+  kn: "Kannada",
+  ta: "Tamil",
+  bn: "Bengali",
+  te: "Telugu",
+  mr: "Marathi",
+  gu: "Gujarati",
+};
+
+export const FIELD_TYPES = [
+  "name",
+  "text",
+  "date",
+  "number",
+  "phone",
+  "pincode",
+  "aadhaar",
+  "email",
+  "address",
+  "choice",
+  "money",
+  "yesno",
+] as const;
+
+export const FORM_CATEGORIES = ["bank", "civic", "education", "health", "welfare", "other"] as const;
+
+export const OptionOut = z.object({
+  value: z.string().describe("Value written on the form, in block capitals, e.g. MALE"),
+  label_en: z.string(),
+  label_local: z.string().describe("Label in the requested language"),
+  aliases: z.array(z.string()).describe("Spoken variants in the requested language, in English, and in Latin transliteration"),
+});
+
+export const BoundingBoxOut = z.object({
+  page: z.number().int().min(1),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  w: z.number().min(0).max(1),
+  h: z.number().min(0).max(1),
+});
+
+export const FieldOut = z.object({
+  id: z.string().describe("snake_case identifier, unique within the form"),
+  label: z.string().describe("Label exactly as printed on the form"),
+  type: z.enum(FIELD_TYPES),
+  required: z.boolean(),
+  question_en: z.string().describe("Plain, friendly question a clerk would ask, in English"),
+  question_local: z.string().describe("The same question in the requested language, in its native script"),
+  hint_en: z.string().nullable().describe("Short explanation for a confusing field, or null"),
+  hint_local: z.string().nullable(),
+  options: z.array(OptionOut).nullable().describe("Only for choice and yesno fields"),
+  uppercase: z.boolean().describe("True when the form expects block capitals"),
+  example: z.string().nullable(),
+  bbox: BoundingBoxOut.nullable().describe("Normalised box where the answer is written, or null"),
+});
+
+export const DocumentOut = z.object({
+  id: z.string(),
+  label_en: z.string(),
+  label_local: z.string(),
+  optional: z.boolean(),
+});
+
+export const ExtractionOut = z.object({
+  title: z.string(),
+  title_local: z.string().nullable(),
+  issuer: z.string().nullable(),
+  category: z.enum(FORM_CATEGORIES),
+  declaration: z.string().nullable(),
+  fields: z.array(FieldOut),
+  documents: z.array(DocumentOut),
+});
+export type Extraction = z.infer<typeof ExtractionOut>;
+
+export const LocalizedFieldOut = z.object({
+  id: z.string(),
+  question_local: z.string(),
+  hint_local: z.string().nullable(),
+  options: z
+    .array(z.object({ value: z.string(), label_local: z.string(), aliases: z.array(z.string()) }))
+    .nullable(),
+});
+
+export const LocalizationOut = z.object({
+  title_local: z.string().nullable(),
+  fields: z.array(LocalizedFieldOut),
+  documents: z.array(z.object({ id: z.string(), label_local: z.string() })),
+});
+export type Localization = z.infer<typeof LocalizationOut>;
+
+/** Request bodies. */
+export const ExtractRequest = z.object({
+  image: z.object({
+    mediaType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]),
+    base64: z.string().min(16),
+  }),
+  language: z.enum(LANGUAGE_CODES),
+});
+
+export const LocalizeRequest = z.object({
+  language: z.enum(LANGUAGE_CODES),
+  title: z.string(),
+  fields: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      type: z.enum(FIELD_TYPES),
+      question_en: z.string(),
+      hint_en: z.string().nullable(),
+      options: z.array(z.object({ value: z.string(), label_en: z.string() })).nullable(),
+    }),
+  ),
+  documents: z.array(z.object({ id: z.string(), label_en: z.string() })),
+});
