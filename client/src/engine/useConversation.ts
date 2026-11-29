@@ -28,7 +28,7 @@ interface Options {
   form: FormSchema;
   language: LanguageCode;
   answers: Record<string, Answer>;
-  useClaude: boolean;
+  useAi: boolean;
   /** Start at this field instead of the first unanswered one. */
   startAt?: number | null;
   setAnswer: (a: Answer) => void;
@@ -39,7 +39,7 @@ const NEGATIVE = /^(no|nahi|nahin|nai|galat|wrong|नहीं|नही|गल�
 
 let turnSeq = 0;
 
-export function useConversation({ form, language, answers, useClaude, startAt, setAnswer, onFinished }: Options) {
+export function useConversation({ form, language, answers, useAi, startAt, setAnswer, onFinished }: Options) {
   const recognition = useSpeechRecognition();
   const synthesis = useSpeechSynthesis();
 
@@ -244,7 +244,7 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
       setPhase("thinking");
 
       // 1. One breath, many fields?
-      const multi = await resolveMultiAnswer(form, latestAnswers(), f, text, language, { useClaude });
+      const multi = await resolveMultiAnswer(form, latestAnswers(), f, text, language, { useAi });
       if (runRef.current !== run) return;
       const others = multi.captured.filter((c) => c.field.id !== f.id);
       const mine = multi.captured.find((c) => c.field.id === f.id);
@@ -256,7 +256,7 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
         useSession.getState().flashFields(multi.captured.map((c) => c.field.id));
         // The current question may have been answered by the leading words ("Ram Kumar, mobile ...").
         if (!mine && multi.leading) {
-          const r = await resolveAnswer(f, multi.leading, language, { useClaude, question: localized(f.question, language) });
+          const r = await resolveAnswer(f, multi.leading, language, { useAi, question: localized(f.question, language) });
           if (runRef.current !== run) return;
           if (r.status === "ok" && r.value) {
             storeCapture(f, r.value, r.native, r.confidence, multi.leading, source);
@@ -273,7 +273,7 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
 
       // 2. A single answer: use the cleanest slice of what was said.
       const single = mine ? mine.segment : (multi.currentSegment ?? (multi.anchorsFound ? multi.leading || text : cleanSegment(text) || text));
-      const result = await resolveAnswer(f, single, language, { useClaude, question: localized(f.question, language) });
+      const result = await resolveAnswer(f, single, language, { useAi, question: localized(f.question, language) });
       if (runRef.current !== run) return;
 
       if (result.status === "ok") {
@@ -294,7 +294,7 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
       await say(msg, msgLang, run);
       return listenForAnswer(run);
     },
-    [fields, form, language, useClaude, push, say, pLang, advance, listenForAnswer, runCommand, storeCapture, runChecks, ask],
+    [fields, form, language, useAi, push, say, pLang, advance, listenForAnswer, runCommand, storeCapture, runChecks, ask],
   );
 
   // ---- public controls -------------------------------------------------

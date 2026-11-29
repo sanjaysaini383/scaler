@@ -5,7 +5,10 @@ import type { ValidationResult } from "./types";
 
 export interface Health {
   ok: boolean;
-  claude: boolean;
+  ai: boolean;
+  provider: string | null;
+  label: string | null;
+  vision: boolean;
   model: string | null;
 }
 
@@ -19,11 +22,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Optional API origin, e.g. a Render deploy, so a static host can still reach the server. */
+const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").replace(/\/+$/, "");
+
 async function request<T>(path: string, init?: RequestInit, timeoutMs = 120_000): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(path, {
+    const res = await fetch(API_BASE + path, {
       ...init,
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
       signal: controller.signal,
@@ -38,15 +44,16 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = 120_000)
 
 let healthCache: { at: number; value: Health } | null = null;
 
-/** Is the API up, and does it have a Claude key? Cached for 30 seconds. */
+/** Is the API up, and does it have an AI model? Cached for 30 seconds. */
 export async function getHealth(): Promise<Health> {
   if (healthCache && Date.now() - healthCache.at < 30_000) return healthCache.value;
   try {
     const value = await request<Health>("/api/health", undefined, 4_000);
+    if (value?.ok !== true) throw new Error("not an Arzi API");
     healthCache = { at: Date.now(), value };
     return value;
   } catch {
-    const value = { ok: false, claude: false, model: null };
+    const value: Health = { ok: false, ai: false, provider: null, label: null, model: null, vision: false };
     healthCache = { at: Date.now(), value };
     return value;
   }
@@ -69,7 +76,7 @@ export interface BatchCapture {
   confidence: Confidence;
 }
 
-/** Ask Claude which fields one utterance answers ("one-breath" input). */
+/** Ask the AI model which fields one utterance answers ("one-breath" input). */
 export async function extractBatch(
   fields: FormField[],
   answered: Set<string>,
@@ -101,8 +108,8 @@ export async function extractBatch(
   return res.captured;
 }
 
-/** Ask Claude to interpret one spoken answer. Times out quickly so the conversation never stalls. */
-export async function validateWithClaude(
+/** Ask the AI model to interpret one spoken answer. Times out quickly so the conversation never stalls. */
+export async function validateWithAi(
   field: FormField,
   transcript: string,
   language: LanguageCode,
@@ -141,7 +148,7 @@ export async function validateWithClaude(
   };
 }
 
-/** Ask Claude to read a photographed or PDF form into fields. */
+/** Ask the AI model to read a photographed or PDF form into fields. */
 export async function extractForm(image: FormImage, language: LanguageCode): Promise<FormPatch> {
   const { mediaType, base64 } = splitDataUrl(image.dataUrl);
   const res = await request<{ form: FormPatch }>("/api/extract", {

@@ -4,7 +4,7 @@ import { canonicalKeyOf, type CanonicalKey } from "./multi";
 /**
  * Civic guidance that depends on what the applicant said: extra documents,
  * notes for the counter, and polite double-checks. Pure rules, so it works
- * offline; Claude can add to this list later but never replaces it.
+ * offline; an AI model can add to this list later but never replaces it.
  */
 export interface Nudge {
   id: string;

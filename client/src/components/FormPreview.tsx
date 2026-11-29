@@ -28,12 +28,18 @@ function isFlashing(flash: Record<string, number>, id: string): boolean {
  */
 export function FormPreview({ form, answers, currentFieldId, flash, language, onPick, className }: FormPreviewProps) {
   const refs = useRef(new Map<string, HTMLElement>());
+  const scroller = useRef<HTMLDivElement>(null);
   const hasOverlay = !!form.image && form.image.mediaType !== "application/pdf" && form.fields.some((f) => f.bbox);
 
   useEffect(() => {
     if (!currentFieldId) return;
     const el = refs.current.get(currentFieldId);
-    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const box = scroller.current;
+    if (!el || !box) return;
+    // Scroll only this panel, never the page, so the question stays in view.
+    const c = box.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top < c.top || r.bottom > c.bottom) box.scrollBy({ top: r.top - c.top - c.height / 3, behavior: "smooth" });
   }, [currentFieldId]);
 
   const register = (id: string) => (el: HTMLElement | null) => {
@@ -52,7 +58,7 @@ export function FormPreview({ form, answers, currentFieldId, flash, language, on
 
   if (hasOverlay) {
     return (
-      <div className={cn("overflow-auto rounded-xl2 bg-ink-900/90 p-2", className)}>
+      <div ref={scroller} className={cn("overflow-auto rounded-xl2 bg-ink-900/90 p-2", className)}>
         <div className="relative mx-auto w-full">
           <img src={form.image!.dataUrl} alt={form.title} className="block w-full rounded-lg" />
           {form.fields
@@ -89,7 +95,7 @@ export function FormPreview({ form, answers, currentFieldId, flash, language, on
   }
 
   return (
-    <div className={cn("overflow-auto rounded-xl2 bg-paper-50 p-4 shadow-soft hairline", className)}>
+    <div ref={scroller} className={cn("overflow-auto rounded-xl2 bg-paper-50 p-4 shadow-soft hairline", className)}>
       <div className="border-b border-ink-900/60 pb-3">
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-500">{form.issuer ?? "Application form"}</p>
         <p className="mt-1 font-display text-lg font-semibold leading-tight">{form.title}</p>

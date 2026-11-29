@@ -7,7 +7,7 @@
 │  Form   │ → │ Fields  │ → │ Talk (ask → listen → check) │ → │ Review  │ → │  Print  │
 └─────────┘   └─────────┘   └─────────────────────────────┘   └─────────┘   └─────────┘
  photo/PDF     extract or     Web Speech + rules engine,        re-ask,       pdf-lib
- or sample     localise       Claude for free text              read back     + JSON
+ or sample     OCR, or AI     AI (if any) for free text         read back     + JSON
 ```
 
 State lives in one zustand store (`client/src/store/session.ts`): the language, the active `FormSchema`, an `AnswerMap`, the current step, which engine is in use, and a `resumeAt` index used when Review sends the user back into the conversation at a specific field.
@@ -31,24 +31,24 @@ Per field:
 1. Speak the localised question (`useSpeechSynthesis.speak`, best installed voice for the BCP-47 tag).
 2. Listen once (`useSpeechRecognition.listen`, promise-based, 14 s timeout, interim captions).
 3. For choice fields, try an option match first so "nahi" is an answer, not a command. Otherwise detect a command (back, skip, repeat, help, done).
-4. `resolveAnswer` → rules engine, then Claude when appropriate.
+4. `resolveAnswer` → rules engine, then the AI model when one is configured and appropriate.
 5. On `ok`: store the answer, confirm aloud (digits are spelled out for phone, PIN, Aadhaar and dates), advance. On `clarify`: speak the follow-up in the user's language and listen again.
 
 ## Answer resolution (`client/src/engine/answer.ts`)
 
 ```
 transcript ─► validateLocally ─┬─ structured type & high confidence ─► use local
-                               └─ otherwise, if Claude available ─► /api/validate ─► re-check hard rules ─► use remote
+                               └─ otherwise, if AI available ─────► /api/validate ─► re-check hard rules ─► use remote
                                                                       (timeout/error ─► use local)
 ```
 
-The rules engine (`numerals.ts`, `dates.ts`, `transliterate.ts`, `commands.ts`, `validate.ts`) is deterministic and covered by the sanity checks run during development. Claude's result is accepted only if it still satisfies the field's hard constraints (phone/PIN/Aadhaar lengths, required non-empty).
+The rules engine (`numerals.ts`, `dates.ts`, `transliterate.ts`, `commands.ts`, `validate.ts`) is deterministic and covered by the sanity checks run during development. The model's result is accepted only if it still satisfies the field's hard constraints (phone/PIN/Aadhaar lengths, required non-empty).
 
 ## One-breath answers (`client/src/engine/multi.ts`)
 
 An utterance may answer several fields. Each field is mapped to a canonical meaning (`name`, `father`, `dob`, `mobile`, `pincode`, `income`, ...) from its id, label and type, so the parser works for extracted forms as well as samples. Spoken anchors for each meaning ("mera naam", "pita ka naam", "date of birth", "mobile number", "pin code", "aamdani", and their Devanagari forms) are located in the normalised text; longer anchors win overlaps and each field keeps its first mention. The text between anchors, with filler words stripped from both ends, is validated with the ordinary rules for that field. A bare gender word is assigned to the gender field and removed from name slices. Text before the first anchor is treated as the answer to the current question.
 
-`resolveMultiAnswer` runs this first, then (when Claude is available and the utterance looks multi-field) calls `POST /api/extract-batch` and merges: rules keep confident structured results, Claude fills in free text and anything the anchors missed, and hard constraints are re-checked. The conversation stores all captures, flashes them on the live form, announces what it got, and advances to the next unanswered field.
+`resolveMultiAnswer` runs this first, then (when an AI model is available and the utterance looks multi-field) calls `POST /api/extract-batch` and merges: rules keep confident structured results, the model fills in free text and anything the anchors missed, and hard constraints are re-checked. The conversation stores all captures, flashes them on the live form, announces what it got, and advances to the next unanswered field.
 
 ## Simulate voice (`client/src/engine/simulate.ts`)
 
@@ -64,7 +64,7 @@ During Talk, the form is shown beside the mic: for uploads with bounding boxes t
 
 ## Server (`server/src`)
 
-Three routes, one model (`claude-opus-5-5`), all using `messages.parse` with zod-backed structured outputs and cache-controlled system prompts:
+Four routes over one provider interface (`server/src/llm.ts`). Claude uses native structured outputs; Gemini runs in JSON mode; Groq, Ollama and other OpenAI-compatible APIs use `response_format: json_object`. For the last two groups the JSON Schema (from zod) is added to the system prompt, code fences are stripped, missing nullable keys are filled from the schema, and the result is validated with zod:
 
 | Route | Input | Output | Effort |
 | --- | --- | --- | --- |
@@ -73,7 +73,11 @@ Three routes, one model (`claude-opus-5-5`), all using `messages.parse` with zod
 | `POST /api/validate` | one field, the question, the transcript, the local attempt | `ok` with value/native, or `clarify` with a spoken message | low |
 | `POST /api/extract-batch` | all fields (with answered flags), the current field, the transcript | every field the utterance answers, formatted | low |
 
-Without `ANTHROPIC_API_KEY` every route returns 503 with a plain message, and `/api/health` reports `claude: false` so the client switches to its offline engine. Errors from the SDK are mapped to user-safe messages; refusals return 422.
+Without any provider every route returns 503 with a hint naming the free options, and `/api/health` reports `ai: false` so the client uses its offline engine. A text-only model answers `/api/extract` with 501 `no_vision`, and the client reads the photo on the device instead. Provider errors are mapped to user-safe messages; refusals return 422.
+
+## Reading a photo without AI (`engine/ocr.ts`, `forms/detect.ts`)
+
+Tesseract (WebAssembly) runs in the browser with English, Hindi and the script of the chosen language; language data is fetched once from a CDN and cached. Lines come back with word boxes. The detector walks them top to bottom: it stops at the declaration, the documents list or the office-use section, skips signature and photo boxes, and matches each line against a library of about thirty common field labels in English and Hindi, most specific first, so "father's name" never becomes "name". Neighbouring matches of the same kind ("Address / पता") merge into one bilingual label; a match followed by a sentence rather than a blank is rejected, which keeps titles like "Old Age Pension" from becoming an Age field. Each field gets a question in Hindi and English, its options, and a box from the end of the label to the next label or the right margin. Document keywords anywhere on the page fill the checklist, and keyword counts pick the category.
 
 ## PDF (`client/src/export/pdf.ts`)
 

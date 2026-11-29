@@ -8,7 +8,7 @@ import { getLanguage } from "@/lib/languages";
 import { useFormPreparation } from "@/engine/useFormPreparation";
 
 export function FieldsStep() {
-  const { form, language, engine, extracting, error, setStep, setForm } = useSession();
+  const { form, language, engine, engineLabel, extracting, extractNote, error, setStep, setForm } = useSession();
   useFormPreparation();
   if (!form) return null;
   const lang = getLanguage(language);
@@ -23,13 +23,13 @@ export function FieldsStep() {
           {form.issuer && <p className="mt-1 text-ink-500">{form.issuer}</p>}
         </div>
         <div className="flex items-center gap-2 text-sm text-ink-500">
-          {engine === "claude" ? (
+          {engine === "ai" ? (
             <Badge tone="saffron">
-              <Sparkles className="size-3.5" aria-hidden /> Claude reads the form
+              <Sparkles className="size-3.5" aria-hidden /> {engineLabel ?? "AI"} + offline rules
             </Badge>
           ) : (
             <Badge tone="paper">
-              <Cpu className="size-3.5" aria-hidden /> Offline rules
+              <Cpu className="size-3.5" aria-hidden /> On-device · no key needed
             </Badge>
           )}
         </div>
@@ -39,8 +39,12 @@ export function FieldsStep() {
         <div className="mt-8 flex items-center gap-4 rounded-xl3 bg-indigo-100/60 p-6 text-indigo-900">
           <Loader2 className="size-6 shrink-0 animate-spin" aria-hidden />
           <div>
-            <p className="font-semibold">Reading your form…</p>
-            <p className="text-sm opacity-80">Arzi is finding every field and working out what each one really asks for.</p>
+            <p className="font-semibold">{extractNote ?? "Reading your form"}…</p>
+            <p className="text-sm opacity-80">
+              {engine === "ai"
+                ? "Arzi is finding every field and working out what each one really asks for."
+                : "Reading the printed labels on this device. Nothing is uploaded. The first time can take half a minute while language data downloads."}
+            </p>
           </div>
         </div>
       )}

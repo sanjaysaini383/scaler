@@ -35,6 +35,22 @@ const BY_ID: Record<string, [string, string?]> = {
   year_of_study: ["2ND YEAR"],
   bank_account: ["30123456789"],
   ifsc: ["SBIN0001234"],
+  // Ids produced by the on-device photo reader (forms/detect.ts).
+  name: ["RAM KUMAR", "राम कुमार"],
+  father: ["SHYAM KUMAR", "श्याम कुमार"],
+  mother: ["KAMLA DEVI", "कमला देवी"],
+  nominee: ["SITA DEVI", "सीता देवी"],
+  income: ["96,000"],
+  account: ["30123456789"],
+  members: ["5"],
+  place: ["VARANASI", "वाराणसी"],
+  state: ["UTTAR PRADESH", "उत्तर प्रदेश"],
+  age: ["68"],
+  marital: ["MARRIED"],
+  bank_name: ["STATE BANK OF INDIA"],
+  nationality: ["INDIAN"],
+  qualification: ["10TH PASS"],
+  disability: ["NO"],
 };
 
 function fallbackFor(field: FormField): string {

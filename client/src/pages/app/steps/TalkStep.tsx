@@ -89,7 +89,7 @@ export function TalkStep() {
     form: form!,
     language,
     answers,
-    useClaude: engine === "claude",
+    useAi: engine === "ai",
     startAt: resumeAt,
     setAnswer,
     onFinished: () => setTimeout(() => setStep("review"), 600),

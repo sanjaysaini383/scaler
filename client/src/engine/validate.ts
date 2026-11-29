@@ -87,7 +87,7 @@ function latinize(text: string, uppercase?: boolean): { value: string; native?: 
     return { value: uppercase ? value.toUpperCase() : value, native: trimmed };
   }
   if (hasNonLatin(trimmed)) {
-    // Other Indic scripts: keep the native text; Claude supplies the Latin form when available.
+    // Other Indic scripts: keep the native text; the AI model supplies the Latin form when available.
     return { value: trimmed, native: trimmed };
   }
   const value = uppercase ? trimmed.toUpperCase() : trimmed.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -103,7 +103,7 @@ function digitsResult(digits: string, want: number, format?: (d: string) => stri
 
 /**
  * Rule-based validation used when the API is unavailable, and as the first
- * pass before asking Claude. Understands Hindi and English numbers, dates,
+ * pass before asking the AI model. Understands Hindi and English numbers, dates,
  * option aliases and Devanagari names.
  */
 export function validateLocally(field: FormField, transcript: string, lang: LanguageCode): ValidationResult {

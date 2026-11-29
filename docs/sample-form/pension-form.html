@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Old Age Pension Application (sample)</title>
+<style>
+  @page { size: A4; margin: 0; }
+  body { margin: 0; background: #fff; color: #111; font-family: Arial, "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
+  .page { width: 1240px; min-height: 1754px; box-sizing: border-box; padding: 80px 90px; }
+  .head { text-align: center; border-bottom: 3px double #111; padding-bottom: 18px; }
+  .head .gov { font-size: 22px; letter-spacing: .5px; }
+  .head h1 { font-size: 38px; margin: 10px 0 4px; }
+  .head .hi { font-size: 28px; }
+  .note { font-size: 18px; margin: 22px 0 8px; }
+  .row { display: flex; align-items: flex-end; gap: 16px; font-size: 26px; margin: 34px 0; }
+  .row .label { white-space: nowrap; }
+  .row .blank { flex: 1; border-bottom: 2px solid #111; height: 30px; }
+  .row .blank.short { flex: 0 0 260px; }
+  .photo { float: right; width: 180px; height: 220px; border: 2px solid #111; font-size: 18px; display: flex; align-items: center; justify-content: center; text-align: center; margin: 10px 0 0 20px; }
+  .docs { font-size: 22px; margin-top: 40px; }
+  .docs li { margin: 8px 0; }
+  .decl { font-size: 20px; margin-top: 40px; line-height: 1.5; }
+  .sign { display: flex; justify-content: space-between; font-size: 22px; margin-top: 90px; }
+  .office { margin-top: 60px; border: 2px dashed #555; padding: 20px; font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div class="gov">Social Welfare Department, Government of Uttar Pradesh</div>
+    <h1>Old Age Pension Application Form</h1>
+    <div class="hi">वृद्धावस्था पेंशन आवेदन पत्र</div>
+  </div>
+  <div class="photo">Paste photo here</div>
+  <p class="note">Fill in block letters. सभी जानकारी बड़े अक्षरों में भरें।</p>
+
+  <div class="row"><span class="label">1. Name of Applicant / आवेदक का नाम :</span><span class="blank"></span></div>
+  <div class="row"><span class="label">2. Father's / Husband's Name / पिता या पति का नाम :</span><span class="blank"></span></div>
+  <div class="row"><span class="label">3. Date of Birth :</span><span class="blank short"></span><span class="label">4. Gender :</span><span class="blank"></span></div>
+  <div class="row"><span class="label">5. Mobile No. :</span><span class="blank short"></span><span class="label">6. Aadhaar No. :</span><span class="blank"></span></div>
+  <div class="row"><span class="label">7. Address / पता :</span><span class="blank"></span></div>
+  <div class="row"><span class="label">8. District :</span><span class="blank short"></span><span class="label">9. PIN Code :</span><span class="blank"></span></div>
+  <div class="row"><span class="label">10. Annual Family Income (Rs.) :</span><span class="blank"></span></div>
+  <div class="row"><span class="label">11. Bank Account No. :</span><span class="blank short"></span><span class="label">12. IFSC :</span><span class="blank"></span></div>
+
+  <div class="docs">
+    <strong>Documents to attach:</strong>
+    <ul>
+      <li>Copy of Aadhaar card</li>
+      <li>Income certificate issued by Tehsildar</li>
+      <li>Copy of bank passbook</li>
+      <li>One passport size photograph</li>
+    </ul>
+  </div>
+
+  <div class="decl">
+    <strong>Declaration:</strong> I hereby declare that the information given above is true and correct to the best of my
+    knowledge and that I am not receiving any other pension from the government.
+  </div>
+  <div class="sign"><span>Place: ____________ &nbsp; Date: ____________</span><span>Signature / Thumb impression</span></div>
+  <div class="office">For office use only: Application No. ________ &nbsp; Verified by ________</div>
+</div>
+</body>
+</html>

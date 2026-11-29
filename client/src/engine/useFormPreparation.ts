@@ -1,11 +1,33 @@
 import { useEffect } from "react";
-import { extractForm, getHealth, localizeForm } from "./api";
+import { ApiError, extractForm, getHealth, localizeForm, type FormPatch } from "./api";
+import { ocrFormImage } from "./ocr";
+import { detectFields } from "@/forms/detect";
+import type { FormSchema } from "@/forms/types";
+import type { LanguageCode } from "@/lib/languages";
 import { useSession } from "@/store/session";
+
+/** Read a photo on this device: Tesseract OCR, then the offline field detector. */
+async function readOnDevice(form: FormSchema, language: LanguageCode, note: (s: string | null) => void): Promise<FormPatch> {
+  const page = await ocrFormImage(form.image!, language, (label, pct) => note(label + (pct > 0 && pct < 100 ? " · " + pct + "%" : "")));
+  note("Finding the fields");
+  const found = detectFields(page.lines, page, form.title);
+  if (found.fields.length < 2) {
+    throw new Error(
+      "Arzi could only find " +
+        found.fields.length +
+        " field" +
+        (found.fields.length === 1 ? "" : "s") +
+        " on this photo. Try a straighter, brighter photo of the printed form, or pick a sample form.",
+    );
+  }
+  return { title: found.title, category: found.category, fields: found.fields, documents: found.documents };
+}
 
 /**
  * Gets the active form ready to talk about:
- *  - checks whether the API (and Claude) is reachable and records the engine,
- *  - reads an uploaded photo/PDF into fields,
+ *  - checks whether the API is reachable and which AI model (if any) it has,
+ *  - reads an uploaded photo/PDF into fields: with the AI model when it can
+ *    see images, otherwise on this device with OCR,
  *  - fills in questions for a language the form does not have yet.
  *
  * Keyed on form id and language so switching either re-runs it.
@@ -18,45 +40,55 @@ export function useFormPreparation() {
     let cancelled = false;
 
     (async () => {
-      const { setEngine, setExtracting, setError, patchForm } = useSession.getState();
+      const { setEngine, setExtracting, setExtractNote, setError, patchForm } = useSession.getState();
       const health = await getHealth();
       if (cancelled) return;
-      setEngine(health.claude ? "claude" : "local");
+      setEngine(health.ai ? "ai" : "local", health.label);
 
       const form = useSession.getState().form;
       if (!form) return;
+      const note = (s: string | null) => !cancelled && setExtractNote(s);
 
       // 1. Uploaded form that has not been read yet.
       if (form.source === "upload" && form.fields.length === 0 && form.image) {
-        if (!health.claude) {
-          setExtracting(false);
-          setError(
-            health.ok
-              ? "Reading a photographed form needs an Anthropic API key on the Arzi server. Add ANTHROPIC_API_KEY to server/.env, or try a sample form."
-              : "The Arzi API is not running, so this photo cannot be read. Start it with `npm run dev`, or try a sample form.",
-          );
-          return;
-        }
         setExtracting(true);
+        setError(null);
         try {
-          const patch = await extractForm(form.image, language);
+          let patch: FormPatch | null = null;
+          if (health.ai && health.vision) {
+            try {
+              note((health.label ?? "AI") + " is reading the form");
+              patch = await extractForm(form.image, language);
+            } catch (e) {
+              // A provider without vision, a rate limit or a bad key should not end the demo.
+              if (form.image.mediaType === "application/pdf") throw e;
+              const why = e instanceof ApiError ? e.message : "the AI model was unavailable";
+              note("Falling back to reading on this device (" + why + ")");
+              patch = null;
+            }
+          }
+          if (!patch) patch = await readOnDevice(form, language, note);
           if (cancelled) return;
-          patchForm(patch);
+          patchForm({ ...patch, title: patch.title || form.title });
           setError(null);
         } catch (e) {
           if (cancelled) return;
           setError(e instanceof Error ? e.message : "Arzi could not read this form.");
         } finally {
-          if (!cancelled) setExtracting(false);
+          if (!cancelled) {
+            setExtracting(false);
+            setExtractNote(null);
+          }
         }
-        return;
       }
 
-      // 2. Form has fields but not in this language: localise if Claude is available.
-      const missing = form.fields.some((f) => !f.question[language]);
-      if (missing && health.claude) {
+      // 2. Form has fields but not in this language: localise when an AI model is available.
+      const current = useSession.getState().form;
+      if (!current || cancelled) return;
+      const missing = current.fields.some((f) => !f.question[language]);
+      if (missing && health.ai) {
         try {
-          const patch = await localizeForm(form, language);
+          const patch = await localizeForm(current, language);
           if (cancelled) return;
           patchForm(patch);
         } catch {

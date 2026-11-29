@@ -12,7 +12,7 @@ export const STEPS: { id: Step; label: string }[] = [
   { id: "export", label: "Print" },
 ];
 
-export type EngineKind = "unknown" | "local" | "claude";
+export type EngineKind = "unknown" | "local" | "ai";
 
 interface SessionState {
   language: LanguageCode;
@@ -20,7 +20,11 @@ interface SessionState {
   answers: AnswerMap;
   step: Step;
   engine: EngineKind;
+  /** Human name of the AI provider in use, e.g. "Gemini". */
+  engineLabel: string | null;
   extracting: boolean;
+  /** Progress line shown while a form is being read, e.g. "Reading text on this device… 40%". */
+  extractNote: string | null;
   error: string | null;
   /** Field index the Talk step should jump to next (set by Review's re-ask). */
   resumeAt: number | null;
@@ -35,7 +39,8 @@ interface SessionState {
   setStep: (step: Step) => void;
   setAnswer: (answer: Answer) => void;
   clearAnswer: (fieldId: string) => void;
-  setEngine: (engine: EngineKind) => void;
+  setEngine: (engine: EngineKind, label?: string | null) => void;
+  setExtractNote: (note: string | null) => void;
   setExtracting: (extracting: boolean) => void;
   setError: (error: string | null) => void;
   reset: () => void;
@@ -47,7 +52,9 @@ const initial = {
   answers: {},
   step: "intake" as Step,
   engine: "unknown" as EngineKind,
+  engineLabel: null as string | null,
   extracting: false,
+  extractNote: null as string | null,
   error: null,
   resumeAt: null,
   flash: {},
@@ -75,7 +82,8 @@ export const useSession = create<SessionState>((set) => ({
       delete next[fieldId];
       return { answers: next };
     }),
-  setEngine: (engine) => set({ engine }),
+  setEngine: (engine, label = null) => set({ engine, engineLabel: label }),
+  setExtractNote: (extractNote) => set({ extractNote }),
   setExtracting: (extracting) => set({ extracting }),
   setError: (error) => set({ error }),
   reset: () => set({ ...initial }),
