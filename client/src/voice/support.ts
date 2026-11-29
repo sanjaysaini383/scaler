@@ -1,5 +1,6 @@
 import { isRecognitionSupported } from "./useSpeechRecognition";
 import { isSynthesisSupported } from "./useSpeechSynthesis";
+import { fakeMicEnabled } from "./fakeMic";
 
 export interface VoiceSupport {
   recognition: boolean;
@@ -11,7 +12,7 @@ export interface VoiceSupport {
 
 export function getVoiceSupport(): VoiceSupport {
   const recognition = isRecognitionSupported();
-  const synthesis = isSynthesisSupported();
+  const synthesis = fakeMicEnabled() || isSynthesisSupported();
   const secureContext = typeof window === "undefined" ? true : window.isSecureContext;
   let blocker: string | null = null;
   if (!secureContext) blocker = "The microphone only works on https or localhost.";

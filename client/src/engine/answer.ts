@@ -14,6 +14,7 @@ export interface ResolveOptions {
 
 /** Field types the rules engine handles well enough on its own when it is confident. */
 const STRUCTURED = new Set<FormField["type"]>(["phone", "pincode", "aadhaar", "date", "money", "number", "choice", "yesno", "email"]);
+const DIGITS_ONLY = new Set<FormField["type"]>(["phone", "pincode", "aadhaar"]);
 
 function violatesHardRule(field: FormField, value: string): boolean {
   if (field.type === "phone" && !/^[6-9]\d{9}$/.test(value)) return true;
@@ -44,6 +45,9 @@ export async function resolveAnswer(
 
   const confidentStructured = STRUCTURED.has(field.type) && local.status === "ok" && local.confidence === "high";
   if (confidentStructured) return local;
+  // A model cannot recover digits nobody said: for digit fields the rules'
+  // own message ("I heard 9 digits, this needs 10") is the right reply.
+  if (DIGITS_ONLY.has(field.type)) return local;
 
   try {
     const remote = await validateWithAi(field, transcript, language, options.question, {

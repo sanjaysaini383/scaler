@@ -46,9 +46,10 @@ let healthCache: { at: number; value: Health } | null = null;
 
 /** Is the API up, and does it have an AI model? Cached for 30 seconds. */
 export async function getHealth(): Promise<Health> {
-  if (healthCache && Date.now() - healthCache.at < 30_000) return healthCache.value;
+  // A good answer is kept for 30 s; a failure only for 5 s, so a busy moment never disables AI for long.
+  if (healthCache && Date.now() - healthCache.at < (healthCache.value.ok ? 30_000 : 5_000)) return healthCache.value;
   try {
-    const value = await request<Health>("/api/health", undefined, 4_000);
+    const value = await request<Health>("/api/health", undefined, 10_000);
     if (value?.ok !== true) throw new Error("not an Arzi API");
     healthCache = { at: Date.now(), value };
     return value;

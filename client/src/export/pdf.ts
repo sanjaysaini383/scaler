@@ -29,7 +29,8 @@ function safe(text: string): string {
 }
 
 function wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
-  const words = text.split(/\s+/);
+  // Measure exactly what will be drawn: the standard font cannot encode "₹" and friends.
+  const words = safe(text).split(/\s+/);
   const lines: string[] = [];
   let line = "";
   for (const w of words) {
@@ -201,7 +202,8 @@ async function drawOverlay(doc: PDFDocument, fonts: Fonts, form: FormSchema, ans
     if (!value) continue;
     let size = Math.min(12, Math.max(7, box.h * 0.6));
     while (size > 6 && fonts.bold.widthOfTextAtSize(value, size) > box.w - 4) size -= 0.5;
-    page.drawText(value, { x: box.x + 2, y: box.y + (box.h - size) / 2 + 1, size, font: fonts.bold, color: rgb(0.1, 0.1, 0.45) });
+    // Blanks are usually an underline through the lower part of the box: sit the text just above it.
+    page.drawText(value, { x: box.x + 2, y: box.y + (box.h - size) / 2 + 1 + size * 0.4, size, font: fonts.bold, color: rgb(0.1, 0.1, 0.45) });
   }
   return true;
 }

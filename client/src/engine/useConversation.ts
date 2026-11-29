@@ -35,7 +35,8 @@ interface Options {
   onFinished: () => void;
 }
 
-const NEGATIVE = /^(no|nahi|nahin|nai|galat|wrong|नहीं|नही|गलत|ना)\b/i;
+// `\b` only knows ASCII letters, so Devanagari words get an explicit boundary.
+const NEGATIVE = /^(?:(?:no|nahi|nahin|nai|galat|wrong)\b|(?:नहीं|नही|गलत|ना)(?=$|[\s,.!?।]))/i;
 
 let turnSeq = 0;
 

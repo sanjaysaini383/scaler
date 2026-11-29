@@ -45,6 +45,32 @@ const CHANDRABINDU = "ँ";
 const VISARGA = "ः";
 
 const SPECIAL_WORDS: Record<string, string> = {
+  // Places, spelled the way forms and maps spell them.
+  वाराणसी: "Varanasi",
+  नंबर: "Number",
+  नम्बर: "Number",
+  बनारस: "Banaras",
+  लखनऊ: "Lucknow",
+  कानपुर: "Kanpur",
+  प्रयागराज: "Prayagraj",
+  इलाहाबाद: "Allahabad",
+  जौनपुर: "Jaunpur",
+  गोरखपुर: "Gorakhpur",
+  आगरा: "Agra",
+  दिल्ली: "Delhi",
+  मुंबई: "Mumbai",
+  पुणे: "Pune",
+  पटना: "Patna",
+  जयपुर: "Jaipur",
+  भोपाल: "Bhopal",
+  इंदौर: "Indore",
+  कोलकाता: "Kolkata",
+  चेन्नई: "Chennai",
+  बेंगलुरु: "Bengaluru",
+  हैदराबाद: "Hyderabad",
+  अहमदाबाद: "Ahmedabad",
+  रांची: "Ranchi",
+  राँची: "Ranchi",
   सिंह: "Singh",
   सिंग: "Singh",
   वर्मा: "Verma",
@@ -155,6 +181,11 @@ export function hasNonLatin(text: string): boolean {
 export function transliterateDevanagari(text: string): string {
   return text
     .split(/(\s+)/)
-    .map((part) => (hasDevanagari(part) ? transliterateWord(part.replace(/[।॥]/g, "")) : part))
+    .map((part) => {
+      if (!hasDevanagari(part)) return part;
+      // Keep punctuation around the word ("वाराणसी," -> "Varanasi,") so table lookups still hit.
+      const m = /^([^ऀ-ॿ]*)([\s\S]*?)([^ऀ-ॿ]*)$/.exec(part.replace(/[।॥]/g, ""))!;
+      return m[1] + transliterateWord(m[2]) + m[3];
+    })
     .join("");
 }

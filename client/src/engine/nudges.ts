@@ -1,5 +1,6 @@
 import type { AnswerMap, FormSchema, Localized } from "@/forms/types";
 import { canonicalKeyOf, type CanonicalKey } from "./multi";
+import { transliterateDevanagari } from "./transliterate";
 
 /**
  * Civic guidance that depends on what the applicant said: extra documents,
@@ -46,7 +47,7 @@ export function stateOfPin(pin: string): { en: string; hi: string } | null {
 }
 
 export function stateOfPlace(text: string): { city: string; en: string; hi: string } | null {
-  const t = text.toLowerCase();
+  const t = transliterateDevanagari(text).toLowerCase();
   for (const [, en, hi, cities] of PIN_STATES) {
     for (const c of cities.split(",")) {
       if (new RegExp("\\b" + c + "\\b").test(t)) return { city: c.replace(/\b\w/g, (m) => m.toUpperCase()), en, hi };

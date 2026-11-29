@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fakeMicEnabled, fakeSpeakMs, logEvent } from "./fakeMic";
 
 export function isSynthesisSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -59,7 +60,19 @@ export function useSpeechSynthesis() {
   /** Speak text in a language. Resolves when the utterance ends or is cancelled. */
   const speak = useCallback(
     (text: string, lang: string, opts: { rate?: number } = {}): Promise<void> => {
-      if (!supported || !text.trim()) return Promise.resolve();
+      if (!text.trim()) return Promise.resolve();
+      if (fakeMicEnabled()) {
+        // Scripted demo: speak on a predictable clock and log it for the edit.
+        logEvent("speak", text);
+        setSpeaking(true);
+        return new Promise<void>((resolve) =>
+          setTimeout(() => {
+            setSpeaking(false);
+            resolve();
+          }, fakeSpeakMs(text)),
+        );
+      }
+      if (!supported) return Promise.resolve();
       window.speechSynthesis.cancel();
       return new Promise<void>((resolve) => {
         const u = new SpeechSynthesisUtterance(text);
@@ -89,7 +102,7 @@ export function useSpeechSynthesis() {
     [supported],
   );
 
-  const hasVoiceFor = useCallback((lang: string) => pickVoice(voices, lang) !== null, [voices]);
+  const hasVoiceFor = useCallback((lang: string) => fakeMicEnabled() || pickVoice(voices, lang) !== null, [voices]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
