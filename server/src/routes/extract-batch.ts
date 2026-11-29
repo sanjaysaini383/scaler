@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { MODEL, describeClaudeError, getClaude, isClaudeConfigured } from "../claude.js";
+import { NOT_CONFIGURED_HINT, aiStatus, describeLlmError, generateJson, isAiConfigured } from "../llm.js";
 import { BATCH_SYSTEM, batchUserPrompt } from "../prompts.js";
 import { BatchOut, BatchRequest } from "../schemas.js";
 
@@ -9,11 +8,11 @@ export const extractBatchRouter = Router();
 /**
  * "One-breath" extraction: one utterance, many fields. The client's rules
  * engine runs first and calls this when the utterance looks like it carries
- * more than the current answer, or when Claude is simply available.
+ * more than the current answer.
  */
 extractBatchRouter.post("/extract-batch", async (req, res) => {
-  if (!isClaudeConfigured()) {
-    res.status(503).json({ error: "Multi-field extraction with Claude needs ANTHROPIC_API_KEY on the server." });
+  if (!isAiConfigured()) {
+    res.status(503).json({ error: "Multi-field extraction with AI needs a model on the server. " + NOT_CONFIGURED_HINT, code: "not_configured" });
     return;
   }
   const parsed = BatchRequest.safeParse(req.body);
@@ -24,28 +23,23 @@ extractBatchRouter.post("/extract-batch", async (req, res) => {
   const { language, ...payload } = parsed.data;
 
   try {
-    const response = await getClaude().messages.parse({
-      model: MODEL,
-      max_tokens: 2048,
-      system: [{ type: "text", text: BATCH_SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: batchUserPrompt(language, payload) }],
-      output_config: { effort: "low", format: zodOutputFormat(BatchOut) },
+    const out = await generateJson({
+      system: BATCH_SYSTEM,
+      user: batchUserPrompt(language, payload),
+      schema: BatchOut,
+      effort: "low",
+      maxTokens: 2048,
+      timeoutMs: 30_000,
     });
-
-    if (response.stop_reason === "refusal" || !response.parsed_output) {
-      res.status(502).json({ error: "Could not interpret the answer." });
-      return;
-    }
     const known = new Set(payload.fields.map((f) => f.id));
-    const out = response.parsed_output;
     res.json({
-      model: MODEL,
+      provider: aiStatus().provider,
       captured: out.captured.filter((c) => known.has(c.id) && c.value.trim()),
       leftover: out.leftover,
     });
   } catch (error) {
-    const { status, message } = describeClaudeError(error);
+    const { status, message, code } = describeLlmError(error);
     console.error("[arzi] extract-batch failed:", message);
-    res.status(status).json({ error: message });
+    res.status(status).json({ error: message, code });
   }
 });

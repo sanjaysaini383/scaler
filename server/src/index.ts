@@ -3,7 +3,7 @@ import cors from "cors";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { MODEL, isClaudeConfigured } from "./claude.js";
+import { aiStatus } from "./llm.js";
 import { extractRouter } from "./routes/extract.js";
 import { localizeRouter } from "./routes/localize.js";
 import { validateRouter } from "./routes/validate.js";
@@ -28,8 +28,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     service: "arzi-api",
-    claude: isClaudeConfigured(),
-    model: isClaudeConfigured() ? MODEL : null,
+    ...aiStatus(),
     time: new Date().toISOString(),
   });
 });
@@ -58,5 +57,9 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 
 app.listen(PORT, () => {
   console.log("[arzi] api listening on http://localhost:" + PORT);
-  console.log("[arzi] claude " + (isClaudeConfigured() ? "configured (" + MODEL + ")" : "not configured; offline rules only"));
+  const ai = aiStatus();
+  console.log(
+    "[arzi] AI: " +
+      (ai.ai ? ai.label + " (" + ai.model + ")" + (ai.vision ? ", can read photos" : ", text only") : "none; offline rules engine and in-browser OCR"),
+  );
 });

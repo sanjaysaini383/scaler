@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { MODEL, describeClaudeError, getClaude, isClaudeConfigured } from "../claude.js";
+import { NOT_CONFIGURED_HINT, aiStatus, describeLlmError, generateJson, isAiConfigured } from "../llm.js";
 import { LOCALIZATION_SYSTEM, localizationUserPrompt } from "../prompts.js";
 import { LocalizationOut, LocalizeRequest } from "../schemas.js";
 
@@ -12,8 +11,8 @@ export const localizeRouter = Router();
  * Hindi and English only) and for any form switched to a new language.
  */
 localizeRouter.post("/localize", async (req, res) => {
-  if (!isClaudeConfigured()) {
-    res.status(503).json({ error: "Localisation needs ANTHROPIC_API_KEY on the server." });
+  if (!isAiConfigured()) {
+    res.status(503).json({ error: "Localisation needs an AI model on the server. " + NOT_CONFIGURED_HINT, code: "not_configured" });
     return;
   }
   const parsed = LocalizeRequest.safeParse(req.body);
@@ -24,21 +23,15 @@ localizeRouter.post("/localize", async (req, res) => {
   const { language, ...form } = parsed.data;
 
   try {
-    const response = await getClaude().messages.parse({
-      model: MODEL,
-      max_tokens: 16000,
-      system: [{ type: "text", text: LOCALIZATION_SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: localizationUserPrompt(language, form) }],
-      output_config: { effort: "medium", format: zodOutputFormat(LocalizationOut) },
+    const out = await generateJson({
+      system: LOCALIZATION_SYSTEM,
+      user: localizationUserPrompt(language, form),
+      schema: LocalizationOut,
+      effort: "medium",
+      maxTokens: 16000,
     });
-
-    if (response.stop_reason === "refusal" || !response.parsed_output) {
-      res.status(502).json({ error: "Could not localise this form." });
-      return;
-    }
-    const out = response.parsed_output;
     res.json({
-      model: MODEL,
+      provider: aiStatus().provider,
       language,
       titleLocal: out.title_local,
       fields: out.fields.map((f) => ({
@@ -50,8 +43,8 @@ localizeRouter.post("/localize", async (req, res) => {
       documents: out.documents.map((d) => ({ id: d.id, label: d.label_local })),
     });
   } catch (error) {
-    const { status, message } = describeClaudeError(error);
+    const { status, message, code } = describeLlmError(error);
     console.error("[arzi] localize failed:", message);
-    res.status(status).json({ error: message });
+    res.status(status).json({ error: message, code });
   }
 });

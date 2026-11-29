@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { MODEL, describeClaudeError, getClaude, isClaudeConfigured } from "../claude.js";
+import { NOT_CONFIGURED_HINT, aiStatus, describeLlmError, generateJson, isAiConfigured } from "../llm.js";
 import { VALIDATION_SYSTEM, validationUserPrompt } from "../prompts.js";
 import { ValidateRequest, ValidationOut } from "../schemas.js";
 
@@ -12,8 +11,8 @@ export const validateRouter = Router();
  * rules were unsure about. Low effort keeps the turn fast.
  */
 validateRouter.post("/validate", async (req, res) => {
-  if (!isClaudeConfigured()) {
-    res.status(503).json({ error: "Answer checking with Claude needs ANTHROPIC_API_KEY on the server." });
+  if (!isAiConfigured()) {
+    res.status(503).json({ error: "Answer checking with AI needs a model on the server. " + NOT_CONFIGURED_HINT, code: "not_configured" });
     return;
   }
   const parsed = ValidateRequest.safeParse(req.body);
@@ -24,21 +23,16 @@ validateRouter.post("/validate", async (req, res) => {
   const { language, ...payload } = parsed.data;
 
   try {
-    const response = await getClaude().messages.parse({
-      model: MODEL,
-      max_tokens: 1024,
-      system: [{ type: "text", text: VALIDATION_SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: validationUserPrompt(language, payload) }],
-      output_config: { effort: "low", format: zodOutputFormat(ValidationOut) },
+    const out = await generateJson({
+      system: VALIDATION_SYSTEM,
+      user: validationUserPrompt(language, payload),
+      schema: ValidationOut,
+      effort: "low",
+      maxTokens: 1024,
+      timeoutMs: 30_000,
     });
-
-    if (response.stop_reason === "refusal" || !response.parsed_output) {
-      res.status(502).json({ error: "Could not interpret the answer." });
-      return;
-    }
-    const out = response.parsed_output;
     res.json({
-      model: MODEL,
+      provider: aiStatus().provider,
       status: out.status,
       value: out.value,
       native: out.native,
@@ -46,8 +40,8 @@ validateRouter.post("/validate", async (req, res) => {
       message: out.message_en ? { en: out.message_en, ...(out.message_local && language !== "en" ? { [language]: out.message_local } : {}) } : null,
     });
   } catch (error) {
-    const { status, message } = describeClaudeError(error);
+    const { status, message, code } = describeLlmError(error);
     console.error("[arzi] validate failed:", message);
-    res.status(status).json({ error: message });
+    res.status(status).json({ error: message, code });
   }
 });

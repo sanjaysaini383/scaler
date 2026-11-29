@@ -1,7 +1,7 @@
 # Render.com blueprint: one web service that serves the built client and the
-# API from the same origin. Add ANTHROPIC_API_KEY in the dashboard to enable
-# photo reading, localisation and Claude answer checks; without it the app
-# still runs fully on the offline rules engine and sample forms.
+# API from the same origin. It runs with no keys at all (offline rules engine
+# and in-browser OCR). Optionally add a free GEMINI_API_KEY or GROQ_API_KEY in
+# the dashboard for AI photo reading, all eight languages and AI answer checks.
 services:
   - type: web
     name: arzi
@@ -13,5 +13,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
