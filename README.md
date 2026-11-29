@@ -1,145 +1,231 @@
+<div align="center">
+
+<img src="client/public/favicon.svg" width="88" alt="Arzi logo" />
+
 # Arzi · अर्ज़ी
 
-**Bolo, arzi taiyaar.** Speak in your own language, and your form fills itself.
+**Fill any Indian form by speaking.**
 
-Arzi is a voice-first form assistant for India. Photograph any paper form or PDF, answer a few plain questions out loud in Hindi, Kannada, Tamil, Bengali, Telugu, Marathi, Gujarati or English, and walk away with a print-ready application and a list of documents to attach. There is no typing anywhere in the flow. The conversation is the interface; the written form is the result.
+*Bolo, arzi taiyaar.* Speak in your language, and your form is ready.
 
-Built for the Scaler × Wispr Flow **India Runs on Voice** hackathon (track: Everyday access, with a Civic services overlap).
+[![Live demo](https://img.shields.io/badge/live%20demo-scaler--pi.vercel.app-E07A1F?style=flat-square&logo=vercel&logoColor=white)](https://scaler-pi.vercel.app/)
+[![Demo video](https://img.shields.io/badge/demo%20video-2%3A44-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/e-F65xNnC58)
+[![CI](https://img.shields.io/github/actions/workflow/status/sanjaysaini383/scaler/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/sanjaysaini383/scaler/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2b6cb0?style=flat-square)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%E2%89%A520.19-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+
+[**Live demo**](https://scaler-pi.vercel.app/) · [**Demo video**](https://youtu.be/e-F65xNnC58) · [**Pitch deck**](docs/arzi-pitch-deck.pdf) · [**Architecture**](docs/ARCHITECTURE.md)
+
+</div>
+
+<br />
 
 ![Arzi landing page](docs/screenshots/landing.png)
 
-## Why
+## Overview
 
-Every important moment in an Indian citizen's life runs through a form: a bank account, a ration card, a scholarship, a pension, a hospital admission. Almost all of these forms are printed in English or formal Hindi, yet only about one in ten Indians speaks English. So people pay a cyber-café or counter operator to fill the form, wait in line, and come back when a small mistake gets it rejected. The form, not the eligibility, is what keeps people out.
+Every important moment in an Indian citizen's life runs through a form: a bank account, a ration card, a pension, a scholarship. Almost all of them are printed in English or formal Hindi, yet only about **one in ten Indians speaks English** (Census 2011). People pay a cyber-café or counter operator **₹20–200 per form**, wait in line, and come back when a wrong date format or a missing PIN code gets the application rejected. The form, not the eligibility, is what keeps people out.
 
-Arzi meets people where they already are: fluent speakers, hesitant readers, and the family member who does everyone's paperwork.
+**Arzi turns any paper form into a conversation.** Photograph the form, answer plain questions out loud in your own language, and walk away with your answers written onto the original page, plus a checklist of documents to carry. There is no typing anywhere in the flow: the conversation is the interface, and the written form is the result.
 
-## What it does
+It is built for fluent speakers who read hesitantly, and for the family member or Common Service Centre operator who fills in everyone's forms today.
 
-| Step | What happens |
-| --- | --- |
-| **Form** | Drop a photo or PDF of any form, take a photo on a phone, or pick one of three bundled samples (bank account opening, ration card, post-matric scholarship). Choose the language you want to talk in. |
-| **Fields** | Arzi reads the form and returns every field with a plain spoken question ("What is the full name of your father, or your husband if you are married?"), a hint for confusing fields, option aliases, the documents to attach, and where on the page each answer goes. |
-| **Talk** | Arzi asks each question aloud and listens, while the form fills in live beside the mic. Say *peeche* to go back, *chhodo* to skip, *dobara* to hear it again, *matlab* for the hint. Answer several things in one breath ("mera naam Ram Kumar hai, date of birth 15 August 1985, mobile 9876543210") and Arzi captures them all, says what it got, and skips ahead. Numbers said in words, dates like "pandrah agast unnees sau pachasi", and Devanagari names all come out the way the form expects. Digit-heavy answers are read back before moving on. No microphone? **Simulate voice** runs realistic messy transcripts through the exact same pipeline. |
-| **Review** | Every answer in one list with its native-script form. "Arzi noticed" shows what the answers imply: an income certificate when income is under the welfare threshold, a guardian's signature for a minor, Form 60 when there is no PAN, a polite double-check when the PIN code and the address disagree. Re-ask any field by voice, correct it with a tap, or have the whole form read back aloud. |
-| **Print** | A PDF with the answers written into the original form's boxes (when positions are known) plus a clean typed copy with the document checklist (including documents Arzi added) and declaration. Download, print, or export the data as JSON. |
+## Demo
 
-## Live demo (no key, no microphone needed)
+<a href="https://youtu.be/e-F65xNnC58"><img src="docs/screenshots/demo-video.jpg" alt="Watch the Arzi demo video" width="100%" /></a>
 
-**Live: https://scaler-pi.vercel.app/** (Vercel, redeployed on every push to `main`; settings in [vercel.json](vercel.json)).
+<p align="center"><sub><b>▶ Watch the 2:44 demo.</b> One real take of the app: Arzi reads a photographed pension form, asks the questions in Hindi, captures three answers from one sentence, catches a missing mobile digit, double-checks a PIN code from the wrong state, and prints the filled form.</sub></p>
 
-**Demo video (2:44): https://youtu.be/e-F65xNnC58**
+**Try it yourself at [scaler-pi.vercel.app](https://scaler-pi.vercel.app/).** No account, key or microphone is needed: pick a sample form and use **Simulate voice**, or download the [sample pension form](docs/sample-form/pension-form.png), upload it, and watch Arzi find every field.
 
-Everything a judge needs runs in the browser: sample forms, the rules engine, Simulate voice, the live form, the nudges and the PDF. Talking into a microphone works there too in Chrome. Photographed forms are read on the device with in-browser OCR, so even photo reading needs no key. For smarter reading (PDFs too), all eight languages and AI answer checks, deploy the API with `render.yaml` on Render, add a free `GEMINI_API_KEY` there, and set `VITE_API_BASE` to the API's URL in the Vercel project.
+## How it works
 
-Try it with the sample form photo in [docs/sample-form/pension-form.png](docs/sample-form/pension-form.png): download it, upload it in the app, and watch Arzi find all twelve fields.
+| | Step | What happens |
+| :-: | --- | --- |
+| 1 | **Form** | Photograph a paper form, upload a photo or PDF, or pick a bundled sample (bank account, ration card, post-matric scholarship). Choose the language to talk in. |
+| 2 | **Fields** | Arzi finds every field, writes a plain spoken question for it, and works out where on the page each answer belongs and which documents to attach. |
+| 3 | **Talk** | Arzi asks each question aloud and listens, while the form fills in live beside the microphone. |
+| 4 | **Review** | Every answer in one list, in Latin and native script, with "Arzi noticed" guidance. Re-ask any field by voice or correct it with a tap. |
+| 5 | **Print** | A PDF with the answers written into the original form's boxes, followed by a typed copy, the documents checklist and the declaration. |
 
 <p>
-  <img src="docs/screenshots/talk.png" alt="Talk step" width="49%" />
-  <img src="docs/screenshots/review.png" alt="Review step" width="49%" />
+  <img src="docs/screenshots/talk.png" alt="The Talk step: a question in Hindi beside the live form" width="49%" />
+  <img src="docs/screenshots/review.png" alt="The Review step with Arzi's notices" width="49%" />
 </p>
 
-## Quick start
+## Features
 
-Prerequisites: Node 20.19+ (22 recommended) and Chrome or Edge for voice.
+- **Eight languages.** Hindi, English, Kannada, Tamil, Bengali, Telugu, Marathi and Gujarati.
+- **Many answers in one breath.** *"Mera naam Ram Kumar hai, date of birth 15 August 1985, mobile 9876543210"* fills three fields at once; Arzi says what it captured and moves on.
+- **Numbers are never guessed.** Digits in words, *double* and *triple* runs, Indian grouping (*ek lakh bees hazaar*) and spoken dates (*pandrah agast unnees sau pachasi*) are parsed by rules. Phone, Aadhaar and PIN numbers are read back, and a missing digit is asked again, one digit at a time.
+- **Civic nudges.** The answers imply what the application needs: an income certificate below the welfare threshold, a guardian's signature for a minor, Form 60 without a PAN, and a polite double-check when the PIN code and the address are in different states.
+- **Commands in plain words.** *peeche* to go back, *chhodo* to skip, *dobara* to hear it again, *matlab* for a hint.
+- **Prints on the original form.** Answers land in their boxes on the page the office already accepts, so nothing on the government side has to change.
+- **Works with no key and no server.** Photos are read on the device with in-browser OCR, every answer is checked by rules, and the PDF is built in the browser.
+- **Any AI provider, or none.** Gemini, Groq, Ollama, any OpenAI-compatible API or Claude can add smarter form reading and answer checks.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["Photo or PDF<br/>of any form"] --> B{"AI model<br/>configured?"}
+    B -->|yes| C["AI reads the form<br/>vision + structured output"]
+    B -->|no| D["On-device OCR<br/>tesseract.js + label library"]
+    C --> E["Fields, spoken questions,<br/>answer boxes, documents"]
+    D --> E
+    E --> F["Voice loop<br/>Web Speech API"]
+    F --> G["Rules engine<br/>numbers, dates, names"]
+    G -.->|free text or unsure| H["AI check<br/>never loosens a rule"]
+    G --> I["Review<br/>and civic nudges"]
+    H --> I
+    I --> J["PDF built in the browser<br/>pdf-lib"]
+```
+
+Four principles shape the design:
+
+1. **Rules first.** `client/src/engine` understands Indic digits, Hindi number words, spoken dates, option aliases, voice commands and Devanagari-to-Latin transliteration. It is instant, free and works offline.
+2. **AI is optional and bounded.** Free-text answers such as names and addresses, and anything the rules are unsure of, can go to a model. The model can never loosen a hard rule: a ten-digit phone number is still ten digits after it has looked.
+3. **Graceful fallback.** Every AI route answers `503` when no model is configured, and the client continues on rules and on-device OCR.
+4. **One interface for every provider.** `server/src/llm.ts` wraps Gemini, Groq, Ollama, OpenAI-compatible APIs and Claude. Answers are validated with zod before use.
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4, Framer Motion, Zustand, React Router |
+| Voice | Web Speech API for recognition and synthesis, using Indian locales (`hi-IN`, `ta-IN`, `bn-IN` and others) |
+| Form reading | tesseract.js on the device; optional AI vision with structured output |
+| PDF | pdf-lib, entirely in the browser |
+| API (optional) | Node.js, Express 5, TypeScript, zod |
+| AI providers (optional) | Google Gemini, Groq, Ollama, OpenAI-compatible APIs, Anthropic Claude |
+| Hosting | Vercel for the client; Render for client and API together |
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 20.19 or later (22 recommended)
+- Chrome or Edge for voice input
+
+### Install and run
 
 ```bash
-git clone https://github.com/sanjaysaini383/scaler.git arzi
-cd arzi
+git clone https://github.com/sanjaysaini383/scaler.git
+cd scaler
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The sample forms work with no API key at all.
+Open [http://localhost:5173](http://localhost:5173). The web app runs on port 5173 and the API on 8787. Everything works without a key.
 
-Optional: plug in a free AI model for smarter photo reading (PDFs too), questions in all eight languages, and AI checks on names and addresses. The easiest is a free Google Gemini key, no card needed, from https://aistudio.google.com/apikey:
+### Enable AI (optional)
+
+Copy the example environment file and set **one** provider. A free Google Gemini key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey) is the simplest choice and needs no card.
 
 ```bash
 cp server/.env.example server/.env
-# put GEMINI_API_KEY=... in server/.env, then restart npm run dev
 ```
 
-Production build and single-origin serve:
-
-```bash
-npm run build
-npm start        # serves client/dist and the API on :8787
-```
-
-### Handy links while developing
-
-| URL | Opens |
+| Variable | Purpose |
 | --- | --- |
-| `/app?form=sample-bank-savings` | Bank form at the Fields step |
+| `GEMINI_API_KEY` | Google Gemini (recommended, free). Reads photos and PDFs. |
+| `GROQ_API_KEY` | Groq (free). Text by default; set `GROQ_VISION_MODEL` for photos. |
+| `OLLAMA_MODEL` | A model running locally with Ollama. No key needed. |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible API, such as OpenRouter or LM Studio. |
+| `ANTHROPIC_API_KEY` | Anthropic Claude. |
+| `LLM_PROVIDER` | Forces a provider: `gemini`, `groq`, `ollama`, `openai-compatible`, `anthropic` or `none`. |
+| `PORT` | API port. Defaults to `8787`. |
+
+See [server/.env.example](server/.env.example) for model overrides.
+
+### Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Starts the web app and the API with hot reload. |
+| `npm run build` | Builds the client and the server for production. |
+| `npm start` | Serves the built client and the API from one origin on port 8787. |
+| `npm run typecheck` | Type-checks both workspaces. |
+
+### Try it without a microphone
+
+| Path | Opens |
+| --- | --- |
+| `/app?form=sample-bank-savings` | The bank form at the Fields step |
 | `/app?form=sample-ration-card&lang=hi&step=talk` | Straight into the Hindi conversation |
-| `/app?form=sample-bank-savings&demo=1` | Prefilled answers at Review (no microphone needed) |
-| `/app?form=sample-bank-savings&demo=1&step=print` | Prefilled answers at Print |
+| `/app?form=sample-bank-savings&demo=1` | Prefilled answers at the Review step |
+| `/app?form=sample-bank-savings&demo=1&step=print` | Prefilled answers at the Print step |
 
-## How it is built
+## Deployment
 
-```
-client/   Vite · React 19 · TypeScript · Tailwind v4 · framer-motion · zustand · pdf-lib
-server/   Express 5 · TypeScript · pluggable AI: Gemini, Groq, Ollama, any OpenAI-compatible API, or Claude
-OCR       tesseract.js (WebAssembly, in the browser) for zero-key photo reading
-```
+**Vercel (client only, no keys).** Import the repository in Vercel. [vercel.json](vercel.json) builds the client and serves it as a single-page app. This is how the [live demo](https://scaler-pi.vercel.app/) runs.
 
-**Voice** uses the browser's Web Speech API for recognition and synthesis, so the prototype runs with no audio backend and supports the Indian BCP-47 locales Chrome ships (hi-IN, kn-IN, ta-IN, bn-IN, te-IN, mr-IN, gu-IN, en-IN). The hooks are small and promise-based; swapping in Bhashini or Sarvam AI is a matter of implementing `listen()` and `speak()`.
+**Render (client and API on one origin).** Create a Blueprint from this repository; [render.yaml](render.yaml) builds both and serves them together. Add `GEMINI_API_KEY` in the dashboard to enable AI.
 
-**Answer interpretation is rules-first.** `client/src/engine` understands Indic digit characters, Hindi number words 0 to 99 in Devanagari and loose Latin spellings, Indian grouping (ek lakh bees hazaar), "double"/"triple" digit runs, spoken dates in several shapes, option aliases, voice commands, and Devanagari-to-Latin transliteration with schwa deletion. It validates phone, PIN and Aadhaar lengths and asks for a repeat in the user's language. It is instant and free, and the whole app works offline on it.
+To give the Vercel client AI features, deploy the API on Render and set `VITE_API_BASE` to its URL in the Vercel project.
 
-**One breath, many fields.** `engine/multi.ts` recognises spoken anchors ("naam", "pita ka naam", "date of birth", "mobile number", "pin code", "aamdani") in Hindi, Hinglish and English, splits the utterance between them, validates each slice with the same rules, and the conversation stores every capture, flashes the boxes on the live form, says "Got your name, date of birth and mobile number", and moves to the next empty field. `POST /api/extract-batch` lets the AI model add what the anchors missed; rules keep the final say on digits and dates.
+## API reference
 
-**Civic nudges** (`engine/nudges.ts`) turn answers into guidance: income thresholds, age-based signature rules, PIN code versus address state checks (spoken as a double-check mid-conversation), missing PAN, caste certificate in the student's own name.
+The API is optional. Each AI route returns `503` with a clear message when no model is configured.
 
-**AI takes over where spelling and judgement matter, when you have it.** Free-text answers (names, addresses, institutions) and anything the rules were unsure about go to `POST /api/validate`, which returns the value to write or a spoken clarification. The server never loosens a hard rule: a ten-digit phone is still ten digits after the model has looked at it. Form reading (`/api/extract`, vision + structured outputs) and question localisation (`/api/localize`) run on the same model. Every route answers 503 without a model so the client falls back cleanly.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Status, and which AI provider and model are active |
+| `POST` | `/api/extract` | Reads a form photo or PDF into fields, questions, answer boxes and documents |
+| `POST` | `/api/extract-batch` | Finds every field answered in one spoken sentence |
+| `POST` | `/api/localize` | Translates questions into the chosen language |
+| `POST` | `/api/validate` | Checks a free-text answer, or returns a spoken clarification |
 
-**Pick any AI provider, or none.** `server/src/llm.ts` puts one interface over Google Gemini (free key, reads photos and PDFs), Groq (free key), Ollama (runs on your machine, no key), any OpenAI-compatible endpoint such as OpenRouter or LM Studio, and Anthropic Claude. The first one configured in `server/.env` is used; see `server/.env.example`. Providers without schema-constrained output get the JSON Schema in the prompt, and their answers are repaired and validated with zod before use.
+## Privacy
 
-**Photos without any AI.** With no model, or on the static live site, `engine/ocr.ts` runs Tesseract in the browser (English, Hindi and the script of the chosen language) and `forms/detect.ts` matches the printed labels against a library of about thirty common Indian form fields in English and Hindi. Bilingual labels are merged, headers, declarations and the office-use section are ignored, and the blank to the right of each label becomes the box the answer is written into on the live form and in the PDF.
+- **No AI configured (as on the live demo):** the form photo, the answers and the PDF stay in the browser. Speech recognition uses the browser's own speech service; in Chrome, audio is processed by Google.
+- **AI configured:** the form photo is sent to the chosen provider to be read, and free-text answers and multi-answer sentences are sent to be checked. A single phone, Aadhaar or PIN answer is checked by on-device rules only, and any number a model returns must pass the same rules.
+- **Nothing is stored on a server.** The API keeps no database and writes no files.
 
-**The PDF is built in the browser** with pdf-lib: the original image or PDF with answers overlaid at the extracted bounding boxes, then a typed copy. Nothing leaves the device except the form image sent to the API for reading, and that only when a key is configured.
-
-More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Project layout
+## Project structure
 
 ```
 client/src
-  components/   UI primitives (Button, Badge, MicOrb, Waveform, LanguagePicker), the live form preview, nudges, Simulate voice and the shell
-  pages/landing Hero with a looping conversation demo, how-it-works, languages, why voice, use cases
-  pages/app     Workspace with the five steps and the stepper
-  forms/        FormSchema types, three sample forms with Hindi/English questions, demo answers
-  engine/       numerals, dates, transliteration, commands, validation, AI bridge, on-device OCR, conversation hook
-  voice/        Web Speech recognition and synthesis hooks
-  export/       PDF, JSON and download helpers
-  store/        zustand session store
+├── components/     UI primitives, live form preview, nudges, Simulate voice, app shell
+├── pages/landing/  Landing page
+├── pages/app/      The five-step workspace
+├── forms/          Form schema types, on-device field detection, sample forms
+├── engine/         Rules engine, conversation, OCR, civic nudges, API client
+├── voice/          Speech recognition and synthesis hooks
+├── export/         PDF, JSON and download helpers
+└── store/          Session state
 server/src
-  routes/       extract, extract-batch, localize, validate
-  llm.ts        one interface over Gemini, Groq, Ollama, OpenAI-compatible APIs and Claude
-  prompts.ts    stable, cacheable system prompts
-  schemas.ts    zod schemas for structured outputs and request bodies
+├── routes/         extract, extract-batch, localize, validate
+├── llm.ts          One interface over every AI provider
+├── prompts.ts      System prompts
+└── schemas.ts      zod schemas for requests and structured output
+docs/               Architecture, pitch deck, screenshots, sample form
 ```
 
 ## Browser support
 
-Voice needs Chrome or Edge on desktop, or Chrome on Android, over https or localhost. Firefox and Safari show questions as text and accept typed answers. Speech quality for Indic languages depends on the voices installed on the device; the UI says so when no matching voice is found.
+| Browser | Experience |
+| --- | --- |
+| Chrome or Edge, desktop | Full voice: Arzi speaks and listens |
+| Chrome, Android | Full voice |
+| Firefox, Safari | Questions are shown as text; answer by typing or with Simulate voice |
+
+The microphone needs `https` or `localhost`. How good Indic voices sound depends on the voices installed on the device, and Arzi says so when no matching voice is found.
 
 ## Roadmap
 
-- Server-side Indic speech via Bhashini or Sarvam AI for consistent quality across devices and dialects
-- Native-script rendering in the PDF (needs HarfBuzz shaping for conjuncts and matras)
-- A library of the twenty most common central and state forms, pre-extracted and verified
-- A Common Service Centre operator mode: one device, many applicants, printed in batches
-- Installable PWA with the rules engine and samples cached for low-connectivity use
+- [ ] Server-side Indic speech with Bhashini or Sarvam AI for consistent accuracy across devices and dialects
+- [ ] Native-script text in the PDF (HarfBuzz shaping for conjuncts and matras)
+- [ ] A verified library of the twenty most common central and state forms
+- [ ] An operator mode for Common Service Centres: one device, many applicants, printed in batches
+- [ ] An installable app that works offline
 
-## Hackathon notes
+## Team
 
-**Problem.** Forms assume the applicant can read the form. Most people who need these services can speak fluently but read hesitantly, and they pay intermediaries ₹20 to ₹200 per form for help that often introduces the errors that get applications rejected.
-
-**Why voice-first, not voice-added.** A typed app with a mic button still asks people to read labels and menus. Arzi inverts that: the conversation is the interface and the written form is the output.
-
-**Impact we will measure.** Forms completed without help, rejections avoided, rupees saved on intermediary fees, and minutes saved per application.
+Built by **Team RK** for the Scaler × Wispr Flow **India Runs on Voice** hackathon. The [pitch deck](docs/arzi-pitch-deck.pdf) covers the problem, users, dependencies and launch plan.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE). © 2026 Sanjay Saini.
