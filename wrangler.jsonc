@@ -1,0 +1,11 @@
+// Cloudflare Workers deploy of the client as a static site (`npx wrangler deploy` from the repo root).
+// Everything a judge needs runs in the browser, so no server or key is involved.
+// "name" must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "scaler",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./client/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
