@@ -1,0 +1,47 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #fbf7ef; }
+    #hook-ground { position: absolute; inset: 0; background-color: #12100e; background-image: radial-gradient(rgba(251, 247, 239, 0.075) 1.3px, transparent 1.8px); background-size: 32px 32px; }
+    #hook-form { position: absolute; left: 1150px; top: 110px; width: 620px; border-radius: 6px; overflow: hidden; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.75); }
+    #hook-form img { display: block; width: 620px; }
+    .big { position: absolute; left: 132px; top: 300px; font-weight: 900; font-size: 136px; line-height: 0.98; letter-spacing: -0.045em; white-space: nowrap; }
+    .w { display: inline-block; }
+    #hook-small { position: absolute; left: 136px; top: 300px; font-weight: 700; font-size: 58px; line-height: 1.12; letter-spacing: -0.02em; color: #a79d92; opacity: 0; }
+    #hook-form-word { position: absolute; left: 128px; top: 470px; font-weight: 900; font-size: 230px; line-height: 1; letter-spacing: -0.05em; color: #f09a4a; opacity: 0; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="hook-ground"></div>
+    <div id="hook-form"><img src="assets/stills/pension-form.png" alt="An old age pension application form, printed in English" /></div>
+    <div id="hook-l1" class="big"><span class="w">A bank</span><br /><span class="w">account.</span></div>
+    <div id="hook-l2" class="big" style="opacity: 0"><span class="w">A ration</span><br /><span class="w">card.</span></div>
+    <div id="hook-l3" class="big" style="opacity: 0"><span class="w">A pension.</span></div>
+    <div id="hook-small">In India, each one<br />starts with</div>
+    <div id="hook-form-word">a form.</div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const IN = { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" };
+      const OUT = { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" };
+      const wordsIn = (sel, at) => tl.fromTo(sel + " .w", { opacity: 0, filter: "blur(8px)" }, { ...IN, stagger: 0.09 }, at);
+
+      // Frame 0 already reads: the first line and the form are on screen.
+      tl.set("#hook-l1", { opacity: 1 }, 0);
+      tl.fromTo("#hook-form", { opacity: 1, y: 0 }, { opacity: 1, y: 0, duration: 0.01 }, 0);
+      tl.to("#hook-l1", OUT, 1.32);
+      tl.set("#hook-l2", { opacity: 1 }, 1.46);
+      wordsIn("#hook-l2", 1.46);
+      tl.to("#hook-l2", OUT, 2.62);
+      tl.set("#hook-l3", { opacity: 1 }, 2.76);
+      wordsIn("#hook-l3", 2.76);
+      tl.to("#hook-l3", OUT, 3.72);
+      tl.fromTo("#hook-small", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.88);
+      // "a form." lands on the word itself, and the form photo answers with a small push.
+      tl.fromTo("#hook-form-word", { opacity: 0, scale: 1.06, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out", transformOrigin: "0% 60%" }, 6.12);
+      tl.fromTo("#hook-form", { scale: 1 }, { scale: 1.035, duration: 0.9, ease: "power2.out", transformOrigin: "50% 40%" }, 6.3);
+      // Blur swap out of the scene.
+      tl.to(["#hook-small", "#hook-form-word"], { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in" }, 7.02);
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

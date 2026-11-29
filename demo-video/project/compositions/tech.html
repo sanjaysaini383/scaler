@@ -1,0 +1,37 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #fbf7ef; }
+    #te-ground { position: absolute; inset: 0; background-color: #12100e; background-image: radial-gradient(rgba(251, 247, 239, 0.075) 1.3px, transparent 1.8px); background-size: 32px 32px; }
+    #te-title { position: absolute; left: 128px; top: 170px; font-weight: 900; font-size: 140px; letter-spacing: -0.045em; white-space: nowrap; opacity: 0; }
+    #te-paid { color: #fbf7ef; }
+    #te-sub { position: absolute; left: 136px; top: 340px; font-weight: 700; font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase; color: #a79d92; opacity: 0; }
+    .tp { position: absolute; display: inline-flex; align-items: center; gap: 18px; padding: 22px 34px; border-radius: 999px; background: rgba(251, 247, 239, 0.08); border: 2px solid rgba(251, 247, 239, 0.14); font-weight: 700; font-size: 36px; line-height: 1; white-space: nowrap; opacity: 0; }
+    .tp i { width: 14px; height: 14px; border-radius: 50%; background: #e07a1f; display: block; }
+  </style>
+  <div id="root" data-composition-id="tech" data-width="1920" data-height="1080">
+    <div id="te-ground"></div>
+    <div id="te-title">No <span id="te-paid">paid</span> service.</div>
+    <div id="te-sub">Open source · MIT · Runs with no API key</div>
+    <div id="te-1" class="tp" style="left: 132px; top: 470px"><i></i>Photos read right on the device</div>
+    <div id="te-2" class="tp" style="left: 860px; top: 470px"><i></i>Rules check every answer first</div>
+    <div id="te-3" class="tp" style="left: 132px; top: 590px"><i></i>Gemini, Groq or Ollama when you have one</div>
+    <div id="te-4" class="tp" style="left: 1060px; top: 590px"><i></i>8 Indian languages</div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const pin = (sel, at) => tl.fromTo(sel, { opacity: 0, y: 10, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, at);
+      // "needs no paid service": lands on "paid".
+      tl.fromTo("#te-title", { opacity: 0, scale: 1.05, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out", transformOrigin: "0% 50%" }, 0.2);
+      // "paid" takes the accent as it is said.
+      tl.fromTo("#te-paid", { color: "#fbf7ef" }, { color: "#f09a4a", duration: 0.25, ease: "power2.out" }, 1.22);
+      tl.fromTo("#te-sub", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.9);
+      pin("#te-1", 2.6);
+      pin("#te-2", 5.62);
+      pin("#te-3", 6.9);
+      pin("#te-4", 7.62);
+      tl.to("#root > *:not(#te-ground)", { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power2.in" }, 9.0);
+      window.__timelines["tech"] = tl;
+    })();
+  </script>
+</template>

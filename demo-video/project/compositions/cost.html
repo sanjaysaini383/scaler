@@ -1,0 +1,43 @@
+<template>
+  <style>
+    @font-face { font-family: "Noto Sans Devanagari"; src: url("assets/fonts/noto-sans-devanagari.woff2") format("woff2"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif; color: #fbf7ef; }
+    #cost-ground { position: absolute; inset: 0; background-color: #12100e; background-image: radial-gradient(rgba(251, 247, 239, 0.075) 1.3px, transparent 1.8px); background-size: 32px 32px; }
+    #cost-form { position: absolute; left: 1150px; top: 110px; width: 620px; border-radius: 6px; overflow: hidden; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.75); transform: scale(1.035); transform-origin: 50% 40%; }
+    #cost-form img { display: block; width: 620px; }
+    #cost-ring { position: absolute; left: 140px; top: 206px; width: 150px; height: 40px; border: 5px solid #d64535; border-radius: 999px; transform-origin: 50% 50%; opacity: 0; }
+    #cost-num { position: absolute; left: 120px; top: 250px; font-weight: 900; font-size: 220px; line-height: 0.9; letter-spacing: -0.05em; white-space: nowrap; opacity: 0; }
+    #cost-sub { position: absolute; left: 132px; top: 482px; font-weight: 700; font-size: 60px; letter-spacing: -0.02em; line-height: 1.15; opacity: 0; }
+    #cost-src { position: absolute; left: 136px; top: 640px; font-weight: 700; font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase; color: #a79d92; opacity: 0; }
+    #cost-stamp { position: absolute; left: 1205px; top: 470px; width: 520px; padding: 18px 0 22px; border: 10px double #d64535; border-radius: 18px; color: #d64535; text-align: center; background: rgba(251, 247, 239, 0.72); opacity: 0; }
+    #cost-stamp b { display: block; font-weight: 900; font-size: 92px; letter-spacing: 0.06em; line-height: 1; }
+    #cost-stamp span { display: block; margin-top: 8px; font-family: "Noto Sans Devanagari", Inter, sans-serif; font-weight: 700; font-size: 40px; line-height: 1.1; }
+  </style>
+  <div id="root" data-composition-id="cost" data-width="1920" data-height="1080">
+    <div id="cost-ground"></div>
+    <div id="cost-form">
+      <img src="assets/stills/pension-form.png" alt="The pension form" />
+      <!-- the Date of Birth blank, scaled by 620/1240 -->
+      <div id="cost-ring"></div>
+    </div>
+    <div id="cost-num">₹20–200</div>
+    <div id="cost-sub">to a middleman,<br />for one form.</div>
+    <div id="cost-src">Typical cyber-café fee · illustrative</div>
+    <div id="cost-stamp" data-layout-allow-overlap><b>REJECTED</b><span>आवेदन अस्वीकृत</span></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // "So people pay": the fee lands on "pay".
+      tl.fromTo("#cost-num", { opacity: 0, scale: 1.06, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out", transformOrigin: "0% 50%" }, 0.74);
+      tl.fromTo("#cost-sub", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 1.5);
+      tl.fromTo("#cost-src", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 2.2);
+      // "one wrong date": the date blank is ringed in red ink.
+      tl.fromTo("#cost-ring", { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, 3.62);
+      // "sends it back": the stamp slams down.
+      tl.fromTo("#cost-stamp", { opacity: 0, scale: 1.6, rotation: -14 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.22, ease: "power4.out" }, 4.98);
+      tl.fromTo("#cost-form", { x: 0 }, { x: 6, duration: 0.05, yoyo: true, repeat: 3, ease: "none" }, 5.2);
+      window.__timelines["cost"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,149 @@
+[
+  {
+    "id": "a_q_name",
+    "who": "Arzi",
+    "text": "आपका पूरा नाम क्या है?",
+    "file": "assets/voice/app/a_q_name.wav",
+    "start": null,
+    "end": null,
+    "duration": 1.948,
+    "source": "single"
+  },
+  {
+    "id": "u_breath",
+    "who": "Ramji",
+    "text": "मेरा नाम राम कुमार है, पिता का नाम श्याम कुमार, और date of birth पंद्रह अगस्त उन्नीस सौ पचपन।",
+    "file": "assets/voice/app/u_breath.wav",
+    "start": 4.33,
+    "end": 13.04,
+    "duration": 8.71
+  },
+  {
+    "id": "a_captured",
+    "who": "Arzi",
+    "text": "आपका नाम, पिता का नाम और जन्म तिथि मिल गया। अगला सवाल।",
+    "file": "assets/voice/app/a_captured.wav",
+    "start": 13.56,
+    "end": 17.9,
+    "duration": 4.34
+  },
+  {
+    "id": "a_q_mobile",
+    "who": "Arzi",
+    "text": "आपका दस अंकों का मोबाइल नंबर क्या है?",
+    "file": "assets/voice/app/a_q_mobile.wav",
+    "start": null,
+    "end": null,
+    "duration": 2.99,
+    "source": "single"
+  },
+  {
+    "id": "u_nine",
+    "who": "Ramji",
+    "text": "नौ आठ सात छह पाँच चार तीन दो एक।",
+    "file": "assets/voice/app/u_nine.wav",
+    "start": 21.93,
+    "end": 29.59,
+    "duration": 7.66
+  },
+  {
+    "id": "a_clarify",
+    "who": "Arzi",
+    "text": "मुझे नौ अंक सुनाई दिए, लेकिन यहाँ दस अंक चाहिए। कृपया धीरे-धीरे, एक-एक अंक करके दोबारा बोलिए।",
+    "file": "assets/voice/app/a_clarify.wav",
+    "start": 30.05,
+    "end": 36.5,
+    "duration": 6.45
+  },
+  {
+    "id": "u_double",
+    "who": "Ramji",
+    "text": "डबल नौ, डबल आठ, डबल सात, डबल छह, डबल पाँच।",
+    "file": "assets/voice/app/u_double.wav",
+    "start": 36.88,
+    "end": 43.05,
+    "duration": 6.17
+  },
+  {
+    "id": "a_readback_mobile",
+    "who": "Arzi",
+    "text": "ठीक है: नौ नौ, आठ आठ, सात सात, छह छह, पाँच पाँच।",
+    "file": "assets/voice/app/a_readback_mobile.wav",
+    "start": 43.52,
+    "end": 48.9,
+    "duration": 5.38
+  },
+  {
+    "id": "a_q_pin",
+    "who": "Arzi",
+    "text": "आपके क्षेत्र का छह अंकों का पिन कोड क्या है?",
+    "file": "assets/voice/app/a_q_pin.wav",
+    "start": null,
+    "end": null,
+    "duration": 3.809,
+    "source": "single"
+  },
+  {
+    "id": "u_pin_wrong",
+    "who": "Ramji",
+    "text": "चार शून्य शून्य शून्य शून्य एक।",
+    "file": "assets/voice/app/u_pin_wrong.wav",
+    "start": 52.32,
+    "end": 57.35,
+    "duration": 5.03
+  },
+  {
+    "id": "a_readback_pin1",
+    "who": "Arzi",
+    "text": "ठीक है: चार शून्य शून्य शून्य शून्य एक।",
+    "file": "assets/voice/app/a_readback_pin1.wav",
+    "start": 57.84,
+    "end": 62.97,
+    "duration": 5.13
+  },
+  {
+    "id": "a_check",
+    "who": "Arzi",
+    "text": "पिन कोड चार शून्य शून्य शून्य शून्य एक महाराष्ट्र का है, लेकिन पते में वाराणसी, उत्तर प्रदेश है। क्या पिन कोड सही है?",
+    "file": "assets/voice/app/a_check.wav",
+    "start": 63.43,
+    "end": 70.99,
+    "duration": 7.56
+  },
+  {
+    "id": "u_no",
+    "who": "Ramji",
+    "text": "नहीं, गलत है।",
+    "file": "assets/voice/app/u_no.wav",
+    "start": 71.39,
+    "end": 72.89,
+    "duration": 1.5
+  },
+  {
+    "id": "a_retry",
+    "who": "Arzi",
+    "text": "कोई बात नहीं, इसे फिर से बताइए।",
+    "file": "assets/voice/app/a_retry.wav",
+    "start": 73.39,
+    "end": 75.24,
+    "duration": 1.85
+  },
+  {
+    "id": "u_pin_right",
+    "who": "Ramji",
+    "text": "दो दो एक शून्य शून्य एक।",
+    "file": "assets/voice/app/u_pin_right.wav",
+    "start": 75.65,
+    "end": 80.38,
+    "duration": 4.73
+  },
+  {
+    "id": "a_readback_pin2",
+    "who": "Arzi",
+    "text": "ठीक है: दो दो एक शून्य शून्य एक।",
+    "file": "assets/voice/app/a_readback_pin2.wav",
+    "start": 80.87,
+    "end": 85.58,
+    "duration": 4.71
+  }
+]
