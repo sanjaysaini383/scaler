@@ -20,9 +20,15 @@ Arzi meets people where they already are: fluent speakers, hesitant readers, and
 | --- | --- |
 | **Form** | Drop a photo or PDF of any form, take a photo on a phone, or pick one of three bundled samples (bank account opening, ration card, post-matric scholarship). Choose the language you want to talk in. |
 | **Fields** | Claude reads the form and returns every field with a plain spoken question ("What is the full name of your father, or your husband if you are married?"), a hint for confusing fields, option aliases, the documents to attach, and where on the page each answer goes. |
-| **Talk** | Arzi asks each question aloud and listens. Say *peeche* to go back, *chhodo* to skip, *dobara* to hear it again, *matlab* for the hint. Numbers said in words, dates like "pandrah agast unnees sau pachasi", and Devanagari names all come out the way the form expects. Digit-heavy answers are read back before moving on. |
-| **Review** | Every answer in one list with its native-script form. Re-ask any field by voice, correct it with a tap, or have the whole form read back aloud. |
-| **Print** | A PDF with the answers written into the original form's boxes (when positions are known) plus a clean typed copy with a document checklist and declaration. Download, print, or export the data as JSON. |
+| **Talk** | Arzi asks each question aloud and listens, while the form fills in live beside the mic. Say *peeche* to go back, *chhodo* to skip, *dobara* to hear it again, *matlab* for the hint. Answer several things in one breath ("mera naam Ram Kumar hai, date of birth 15 August 1985, mobile 9876543210") and Arzi captures them all, says what it got, and skips ahead. Numbers said in words, dates like "pandrah agast unnees sau pachasi", and Devanagari names all come out the way the form expects. Digit-heavy answers are read back before moving on. No microphone? **Simulate voice** runs realistic messy transcripts through the exact same pipeline. |
+| **Review** | Every answer in one list with its native-script form. "Arzi noticed" shows what the answers imply: an income certificate when income is under the welfare threshold, a guardian's signature for a minor, Form 60 when there is no PAN, a polite double-check when the PIN code and the address disagree. Re-ask any field by voice, correct it with a tap, or have the whole form read back aloud. |
+| **Print** | A PDF with the answers written into the original form's boxes (when positions are known) plus a clean typed copy with the document checklist (including documents Arzi added) and declaration. Download, print, or export the data as JSON. |
+
+## Live demo (no key, no microphone needed)
+
+The client is published to GitHub Pages straight from `main`: **https://sanjaysaini383.github.io/scaler/** (one-time setup in the repo: Settings → Pages → Source: GitHub Actions).
+
+Everything a judge needs runs in the browser: sample forms, the rules engine, Simulate voice, the live form, the nudges and the PDF. Talking into a microphone works there too in Chrome. Photo reading and Claude-backed answer checks need the API, which `render.yaml` deploys with one click on Render; add `ANTHROPIC_API_KEY` in the dashboard.
 
 <p>
   <img src="docs/screenshots/talk.png" alt="Talk step" width="49%" />
@@ -75,6 +81,10 @@ server/   Express 5 · TypeScript · @anthropic-ai/sdk (claude-opus-5-5, structu
 **Voice** uses the browser's Web Speech API for recognition and synthesis, so the prototype runs with no audio backend and supports the Indian BCP-47 locales Chrome ships (hi-IN, kn-IN, ta-IN, bn-IN, te-IN, mr-IN, gu-IN, en-IN). The hooks are small and promise-based; swapping in Bhashini or Sarvam AI is a matter of implementing `listen()` and `speak()`.
 
 **Answer interpretation is rules-first.** `client/src/engine` understands Indic digit characters, Hindi number words 0 to 99 in Devanagari and loose Latin spellings, Indian grouping (ek lakh bees hazaar), "double"/"triple" digit runs, spoken dates in several shapes, option aliases, voice commands, and Devanagari-to-Latin transliteration with schwa deletion. It validates phone, PIN and Aadhaar lengths and asks for a repeat in the user's language. It is instant and free, and the whole app works offline on it.
+
+**One breath, many fields.** `engine/multi.ts` recognises spoken anchors ("naam", "pita ka naam", "date of birth", "mobile number", "pin code", "aamdani") in Hindi, Hinglish and English, splits the utterance between them, validates each slice with the same rules, and the conversation stores every capture, flashes the boxes on the live form, says "Got your name, date of birth and mobile number", and moves to the next empty field. `POST /api/extract-batch` lets Claude add what the anchors missed; rules keep the final say on digits and dates.
+
+**Civic nudges** (`engine/nudges.ts`) turn answers into guidance: income thresholds, age-based signature rules, PIN code versus address state checks (spoken as a double-check mid-conversation), missing PAN, caste certificate in the student's own name.
 
 **Claude takes over where spelling and judgement matter.** Free-text answers (names, addresses, institutions) and anything the rules were unsure about go to `POST /api/validate`, which returns the value to write or a spoken clarification. The server never loosens a hard rule: a ten-digit phone is still ten digits after Claude has looked at it. Form reading (`/api/extract`, vision + structured outputs) and question localisation (`/api/localize`) run on the same model with cached system prompts. Every route answers 503 without a key so the client can fall back cleanly.
 

@@ -1,0 +1,17 @@
+# Render.com blueprint: one web service that serves the built client and the
+# API from the same origin. Add ANTHROPIC_API_KEY in the dashboard to enable
+# photo reading, localisation and Claude answer checks; without it the app
+# still runs fully on the offline rules engine and sample forms.
+services:
+  - type: web
+    name: arzi
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ANTHROPIC_API_KEY
+        sync: false
