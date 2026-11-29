@@ -3,6 +3,7 @@ import type { AnswerMap, FormSchema } from "@/forms/types";
 import { localized } from "@/forms/types";
 import type { LanguageCode } from "@/lib/languages";
 import { splitDataUrl } from "@/lib/image";
+import { computeNudges } from "@/engine/nudges";
 
 const A4 = { w: 595.28, h: 841.89 };
 const INK = rgb(0.1, 0.09, 0.08);
@@ -101,14 +102,16 @@ function drawTypedCopy(doc: PDFDocument, fonts: Fonts, form: FormSchema, answers
     page.drawLine({ start: { x: margin, y: y + 12 }, end: { x: A4.w - margin, y: y + 12 }, thickness: 0.5, color: LINE });
   }
 
-  // Documents
-  if (form.documents.length) {
+  // Documents, including any Arzi added from the answers
+  const nudges = computeNudges(form, answers);
+  const extraDocs = nudges.filter((n) => n.kind === "document").map((n) => n.text.en);
+  const docLabels = [...form.documents.map((d) => localized(d.label, "en") + (d.optional ? " (if available)" : "")), ...extraDocs];
+  if (docLabels.length) {
     ensure(40);
     y -= 10;
     text("Documents to attach", { size: 12, font: fonts.bold });
     y -= 18;
-    for (const d of form.documents) {
-      const label = localized(d.label, "en") + (d.optional ? " (if available)" : "");
+    for (const label of docLabels) {
       const lines = wrap(label, fonts.regular, 10.5, width - 24);
       ensure(lines.length * 14 + 4);
       page.drawRectangle({ x: margin, y: y - 2, width: 10, height: 10, borderColor: INK, borderWidth: 0.8 });
@@ -117,6 +120,24 @@ function drawTypedCopy(doc: PDFDocument, fonts: Fonts, form: FormSchema, answers
         y -= 14;
       }
       y -= 2;
+    }
+  }
+
+  // Notes from the answers (eligibility limits, double-checks)
+  const notes = nudges.filter((n) => n.kind !== "document");
+  if (notes.length) {
+    ensure(40);
+    y -= 8;
+    text("Before you submit", { size: 12, font: fonts.bold });
+    y -= 18;
+    for (const n of notes) {
+      const lines = wrap((n.kind === "check" ? "Check: " : "Note: ") + n.text.en, fonts.regular, 10, width - 12);
+      ensure(lines.length * 13 + 4);
+      for (const l of lines) {
+        page.drawText(safe(l), { x: margin + 6, y, size: 10, font: fonts.regular, color: n.kind === "check" ? rgb(0.7, 0.14, 0.1) : INK });
+        y -= 13;
+      }
+      y -= 3;
     }
   }
 

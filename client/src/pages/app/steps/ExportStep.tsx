@@ -8,6 +8,8 @@ import { useSession } from "@/store/session";
 import { buildFilledPdf } from "@/export/pdf";
 import { buildSessionJson } from "@/export/json";
 import { downloadBytes, slugify } from "@/export/download";
+import { computeNudges } from "@/engine/nudges";
+import { NudgeList } from "@/components/NudgeList";
 import { cn } from "@/lib/cn";
 
 export function ExportStep() {
@@ -41,6 +43,9 @@ export function ExportStep() {
   const lang = getLanguage(language);
   const answered = form.fields.filter((f) => answers[f.id] && answers[f.id].source !== "skipped").length;
   const hasOverlay = !!form.image && form.fields.some((f) => f.bbox);
+  const nudges = computeNudges(form, answers);
+  const extraDocs = nudges.filter((n) => n.kind === "document");
+  const notes = nudges.filter((n) => n.kind !== "document");
 
   const print = () => {
     if (!pdf) return;
@@ -103,7 +108,35 @@ export function ExportStep() {
                 </li>
               );
             })}
+            {extraDocs.map((n) => {
+              const on = !!checked[n.id];
+              return (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    onClick={() => setChecked((c) => ({ ...c, [n.id]: !on }))}
+                    aria-pressed={on}
+                    className={cn(
+                      "flex w-full items-start gap-3 rounded-xl2 p-3.5 text-left transition hairline",
+                      on ? "bg-leaf-100/70" : "bg-indigo-100/50 hover:bg-indigo-100",
+                    )}
+                  >
+                    {on ? <CheckSquare className="mt-0.5 size-5 shrink-0 text-leaf-700" aria-hidden /> : <Square className="mt-0.5 size-5 shrink-0 text-indigo-700" aria-hidden />}
+                    <span className="min-w-0">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-indigo-700">Added by Arzi from your answers</span>
+                      <span className={cn("block font-medium", on && "line-through text-ink-500")}>{n.text.en}</span>
+                      {n.text[language] && language !== "en" && (
+                        <span lang={language} className="block font-indic text-sm text-ink-500">
+                          {n.text[language]}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
+          <NudgeList nudges={notes} language={language} className="mt-4" />
         </section>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3">

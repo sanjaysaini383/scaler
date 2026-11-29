@@ -8,6 +8,8 @@ import { getLanguage } from "@/lib/languages";
 import { useSession } from "@/store/session";
 import { useSpeechSynthesis } from "@/voice";
 import { phrase, phraseLanguage } from "@/engine/phrases";
+import { computeNudges } from "@/engine/nudges";
+import { NudgeList } from "@/components/NudgeList";
 import { cn } from "@/lib/cn";
 
 type RowStatus = "answered" | "skipped" | "missing";
@@ -33,6 +35,7 @@ export function ReviewStep() {
   const rows = form.fields.map((f) => ({ field: f, answer: answers[f.id], status: statusOf(f, answers) }));
   const missingRequired = rows.filter((r) => r.field.required && r.status !== "answered");
   const complete = missingRequired.length === 0;
+  const nudges = computeNudges(form, answers);
 
   const reAsk = (index: number) => {
     synth.cancel();
@@ -87,7 +90,17 @@ export function ReviewStep() {
         </Button>
       </div>
 
-      <ol className="mt-8 divide-y divide-paper-300 overflow-hidden rounded-xl3 bg-paper-50 hairline">
+      <NudgeList
+        nudges={nudges}
+        language={language}
+        className="mt-6"
+        onFix={(fieldId) => {
+          const i = form.fields.findIndex((f) => f.id === fieldId);
+          if (i >= 0) reAsk(i);
+        }}
+      />
+
+      <ol className="mt-6 divide-y divide-paper-300 overflow-hidden rounded-xl3 bg-paper-50 hairline">
         {rows.map(({ field, answer, status }, i) => (
           <li key={field.id} className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-center", status === "missing" && field.required && "bg-rose-100/40")}>
             <div className="flex min-w-0 flex-1 items-start gap-3">
