@@ -93,7 +93,9 @@ function drawTypedCopy(doc: PDFDocument, fonts: Fonts, form: FormSchema, answers
     const valueLines = wrap(value || "________________________", fonts.bold, 11.5, width - labelW - 8);
     const rowH = Math.max(1, valueLines.length) * 15 + 10;
     ensure(rowH);
-    text(f.label.toUpperCase(), { size: 8, color: MUTED });
+    // Bilingual labels lose their Devanagari half here; drop the dangling " / :" it leaves.
+    const label = safe(f.label).replace(/(\s*[/:|]\s*)+$/, "").trim() || f.id.replace(/_/g, " ");
+    text(label.toUpperCase(), { size: 8, color: MUTED });
     let vy = y;
     for (const l of valueLines) {
       page.drawText(safe(l), { x: margin + labelW, y: vy, size: 11.5, font: fonts.bold, color: value ? INK : MUTED });
