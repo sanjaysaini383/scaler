@@ -26,9 +26,11 @@ Arzi meets people where they already are: fluent speakers, hesitant readers, and
 
 ## Live demo (no key, no microphone needed)
 
-The client is published to GitHub Pages straight from `main`: **https://sanjaysaini383.github.io/scaler/** (one-time setup in the repo: Settings → Pages → Source: GitHub Actions).
+**Live: https://scaler-pi.vercel.app/** (Vercel, redeployed on every push to `main`; settings in [vercel.json](vercel.json)).
 
-Everything a judge needs runs in the browser: sample forms, the rules engine, Simulate voice, the live form, the nudges and the PDF. Talking into a microphone works there too in Chrome. Photographed forms are read on the device with in-browser OCR, so even photo reading needs no key. For smarter reading (PDFs too), all eight languages and AI answer checks, deploy the API with `render.yaml` on Render and add a free `GEMINI_API_KEY`.
+**Demo video (2:44): https://youtu.be/e-F65xNnC58**
+
+Everything a judge needs runs in the browser: sample forms, the rules engine, Simulate voice, the live form, the nudges and the PDF. Talking into a microphone works there too in Chrome. Photographed forms are read on the device with in-browser OCR, so even photo reading needs no key. For smarter reading (PDFs too), all eight languages and AI answer checks, deploy the API with `render.yaml` on Render, add a free `GEMINI_API_KEY` there, and set `VITE_API_BASE` to the API's URL in the Vercel project.
 
 Try it with the sample form photo in [docs/sample-form/pension-form.png](docs/sample-form/pension-form.png): download it, upload it in the app, and watch Arzi find all twelve fields.
 

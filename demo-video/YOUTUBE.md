@@ -12,7 +12,9 @@ In this demo, Arzi reads a photographed old-age pension form, asks Ramji (70, Va
 
 Runs with no paid service: photos can be read on the device, every answer is checked by rules first, and Gemini (or Groq / Ollama) adds smarter reading when available.
 
+Try it: https://scaler-pi.vercel.app/
 Code: https://github.com/sanjaysaini383/scaler
+Video: https://youtu.be/e-F65xNnC58
 Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon.
 
 Voices are AI-generated (Google Gemini TTS). Music generated with Google Lyria.
