@@ -128,6 +128,36 @@ export const ValidateRequest = z.object({
   local: z.object({ status: z.enum(["ok", "clarify"]), value: z.string() }).optional(),
 });
 
+export const BatchOut = z.object({
+  captured: z.array(
+    z.object({
+      id: z.string().describe("Field id from the request"),
+      value: z.string().describe("Formatted value to write on the form"),
+      native: z.string().nullable(),
+      confidence: z.enum(["high", "medium", "low"]),
+    }),
+  ),
+  leftover: z.string().nullable().describe("Any part of the transcript that did not answer a field, or null"),
+});
+export type Batch = z.infer<typeof BatchOut>;
+
+export const BatchRequest = z.object({
+  language: z.enum(LANGUAGE_CODES),
+  transcript: z.string().min(1).max(1200),
+  currentFieldId: z.string().nullable(),
+  fields: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      type: z.enum(FIELD_TYPES),
+      required: z.boolean(),
+      uppercase: z.boolean().optional(),
+      answered: z.boolean().optional(),
+      options: z.array(z.object({ value: z.string(), label: z.string() })).nullable().optional(),
+    }),
+  ),
+});
+
 /** Request bodies. */
 export const ExtractRequest = z.object({
   image: z.object({

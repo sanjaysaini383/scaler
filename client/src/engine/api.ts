@@ -62,6 +62,45 @@ interface ValidateResponse {
   message: Localized | null;
 }
 
+export interface BatchCapture {
+  id: string;
+  value: string;
+  native: string | null;
+  confidence: Confidence;
+}
+
+/** Ask Claude which fields one utterance answers ("one-breath" input). */
+export async function extractBatch(
+  fields: FormField[],
+  answered: Set<string>,
+  transcript: string,
+  language: LanguageCode,
+  currentFieldId: string | null,
+): Promise<BatchCapture[]> {
+  const res = await request<{ captured: BatchCapture[] }>(
+    "/api/extract-batch",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        language,
+        transcript,
+        currentFieldId,
+        fields: fields.map((f) => ({
+          id: f.id,
+          label: f.label,
+          type: f.type,
+          required: f.required,
+          uppercase: !!f.uppercase,
+          answered: answered.has(f.id),
+          options: f.options?.map((o) => ({ value: o.value, label: o.label.en })) ?? null,
+        })),
+      }),
+    },
+    20_000,
+  );
+  return res.captured;
+}
+
 /** Ask Claude to interpret one spoken answer. Times out quickly so the conversation never stalls. */
 export async function validateWithClaude(
   field: FormField,

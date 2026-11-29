@@ -7,6 +7,7 @@ import { MODEL, isClaudeConfigured } from "./claude.js";
 import { extractRouter } from "./routes/extract.js";
 import { localizeRouter } from "./routes/localize.js";
 import { validateRouter } from "./routes/validate.js";
+import { extractBatchRouter } from "./routes/extract-batch.js";
 
 // Load server/.env when present (Node 20.12+). No dotenv dependency needed.
 try {
@@ -36,6 +37,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api", extractRouter);
 app.use("/api", localizeRouter);
 app.use("/api", validateRouter);
+app.use("/api", extractBatchRouter);
 
 // In production, serve the built client from the same origin.
 const here = path.dirname(fileURLToPath(import.meta.url));

@@ -21,6 +21,10 @@ const PHRASES = {
   tapToAnswer: { en: "Tap the microphone when you are ready.", hi: "तैयार हों तो माइक दबाइए।" },
   finished: { en: "That is all the questions. Now let us check everything together.", hi: "बस, सारे सवाल हो गए। अब सब कुछ एक बार देख लेते हैं।" },
   resumed: { en: "Let us continue.", hi: "चलिए, आगे बढ़ते हैं।" },
+  captured: { en: "Got your {list}.", hi: "आपका {list} मिल गया।" },
+  capturedNext: { en: "Got your {list}. Next question.", hi: "आपका {list} मिल गया। अगला सवाल।" },
+  checkOk: { en: "Okay, moving on.", hi: "ठीक है, आगे बढ़ते हैं।" },
+  checkRetry: { en: "No problem, let us take that again.", hi: "कोई बात नहीं, इसे फिर से बताइए।" },
 } satisfies Record<string, Phrase>;
 
 export type PhraseKey = keyof typeof PHRASES;

@@ -3,15 +3,18 @@ import type { Answer, FormField, FormSchema } from "@/forms/types";
 import { localized } from "@/forms/types";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { useSpeechRecognition, useSpeechSynthesis } from "@/voice";
+import { useSession } from "@/store/session";
 import { detectCommand } from "./commands";
 import { matchOption } from "./validate";
-import { resolveAnswer } from "./answer";
+import { resolveAnswer, resolveMultiAnswer } from "./answer";
+import { cleanSegment, joinNames, shortLabel } from "./multi";
+import { checksFor } from "./nudges";
 import { phrase, phraseLanguage } from "./phrases";
 import type { Command } from "./types";
 
 export type Phase = "idle" | "speaking" | "listening" | "thinking" | "paused" | "finished";
 
-export type TurnKind = "question" | "hint" | "clarify" | "confirm" | "info" | "answer" | "command" | "error";
+export type TurnKind = "question" | "hint" | "clarify" | "confirm" | "info" | "answer" | "command" | "error" | "check";
 
 export interface Turn {
   id: number;
@@ -32,6 +35,8 @@ interface Options {
   onFinished: () => void;
 }
 
+const NEGATIVE = /^(no|nahi|nahin|nai|galat|wrong|नहीं|नही|गलत|ना)\b/i;
+
 let turnSeq = 0;
 
 export function useConversation({ form, language, answers, useClaude, startAt, setAnswer, onFinished }: Options) {
@@ -42,19 +47,23 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
   const [phase, setPhase] = useState<Phase>("idle");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [simInterim, setSimInterim] = useState("");
 
   const indexRef = useRef(index);
   const runRef = useRef(0);
+  const askedChecks = useRef(new Set<string>());
   const fields = form.fields;
   const field: FormField | undefined = fields[index];
   const speechLang = getLanguage(language).speech;
   const pLang = phraseLanguage(language);
 
+  /** Latest answers straight from the store, so async chains never read stale props. */
+  const latestAnswers = () => useSession.getState().answers;
+
   const push = useCallback((role: Turn["role"], kind: TurnKind, text: string, lang: LanguageCode = language) => {
-    setTurns((t) => [...t.slice(-40), { id: ++turnSeq, role, kind, text, lang }]);
+    setTurns((t) => [...t.slice(-60), { id: ++turnSeq, role, kind, text, lang }]);
   }, [language]);
 
-  /** Speak in the chosen language; fall back to English when the text is English. */
   const say = useCallback(
     async (text: string, lang: LanguageCode, run: number) => {
       if (runRef.current !== run) return;
@@ -72,8 +81,8 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
     [language],
   );
 
-  // The loop. Each async chain carries the run id it started with and stops
-  // silently if the user paused, jumped, or restarted in the meantime.
+  // ---- the loop ------------------------------------------------------
+
   const listenForAnswer = useCallback(
     async (run: number) => {
       if (runRef.current !== run) return;
@@ -131,13 +140,18 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
     [push, say, pLang, onFinished],
   );
 
+  /** Move to the next field that still has no answer, wrapping around; finish when none. */
   const advance = useCallback(
     async (run: number) => {
-      const next = indexRef.current + 1;
-      if (next >= fields.length) return finish(run);
+      const a = latestAnswers();
+      const from = indexRef.current;
+      const isOpen = (f: FormField) => !a[f.id];
+      let next = fields.findIndex((f, i) => i > from && isOpen(f));
+      if (next === -1) next = fields.findIndex((f) => isOpen(f));
+      if (next === -1) return finish(run);
       await ask(next, run);
     },
-    [fields.length, ask, finish],
+    [fields, ask, finish],
   );
 
   const runCommand = useCallback(
@@ -174,6 +188,46 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
     [fields, push, say, pLang, ask, setAnswer, advance, language, listenForAnswer, finish],
   );
 
+  /** After an answer is stored: speak any civic double-check it triggered and act on the reply. */
+  const runChecks = useCallback(
+    async (f: FormField, run: number): Promise<"retry" | "continue"> => {
+      const checks = checksFor(form, latestAnswers(), f.id).filter((c) => !askedChecks.current.has(c.id));
+      if (!checks.length) return "continue";
+      const check = checks[0];
+      askedChecks.current.add(check.id);
+      const text = check.text[language] ?? check.text.en;
+      const lang: LanguageCode = check.text[language] ? language : "en";
+      push("arzi", "check", text, lang);
+      await say(text, lang, run);
+      if (runRef.current !== run) return "continue";
+      setPhase("listening");
+      try {
+        const reply = await recognition.listen(speechLang, { timeoutMs: 8_000 });
+        if (runRef.current !== run) return "continue";
+        push("user", "answer", reply.transcript);
+        if (NEGATIVE.test(reply.transcript.trim())) {
+          askedChecks.current.delete(check.id);
+          await say(phrase("checkRetry", pLang), pLang, run);
+          return "retry";
+        }
+        await say(phrase("checkOk", pLang), pLang, run);
+      } catch {
+        /* no reply: treat as confirmed and move on */
+      }
+      return "continue";
+    },
+    [form, language, push, say, recognition, speechLang, pLang],
+  );
+
+  const storeCapture = useCallback(
+    (f: FormField, value: string, native: string | undefined, confidence: Answer["confidence"], transcript: string, source: Answer["source"]) => {
+      setAnswer({ fieldId: f.id, value, transcript, native, confidence, source });
+      const shown = native && native !== value ? value + " · " + native : value || "—";
+      push("arzi", "confirm", f.label + ": " + shown, "en");
+    },
+    [setAnswer, push],
+  );
+
   const handleUtterance = useCallback(
     async (transcript: string, source: "voice" | "typed", run: number) => {
       const f = fields[indexRef.current];
@@ -188,22 +242,49 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
 
       push("user", "answer", text);
       setPhase("thinking");
-      const result = await resolveAnswer(f, text, language, { useClaude, question: localized(f.question, language) });
+
+      // 1. One breath, many fields?
+      const multi = await resolveMultiAnswer(form, latestAnswers(), f, text, language, { useClaude });
+      if (runRef.current !== run) return;
+      const others = multi.captured.filter((c) => c.field.id !== f.id);
+      const mine = multi.captured.find((c) => c.field.id === f.id);
+
+      if (others.length) {
+        for (const c of multi.captured) {
+          storeCapture(c.field, c.result.value, c.result.native, c.result.confidence, c.segment, source);
+        }
+        useSession.getState().flashFields(multi.captured.map((c) => c.field.id));
+        // The current question may have been answered by the leading words ("Ram Kumar, mobile ...").
+        if (!mine && multi.leading) {
+          const r = await resolveAnswer(f, multi.leading, language, { useClaude, question: localized(f.question, language) });
+          if (runRef.current !== run) return;
+          if (r.status === "ok" && r.value) {
+            storeCapture(f, r.value, r.native, r.confidence, multi.leading, source);
+            useSession.getState().flashFields([f.id]);
+          }
+        }
+        const names = joinNames(
+          (mine || latestAnswers()[f.id] ? [f, ...others.map((c) => c.field)] : others.map((c) => c.field)).map((x) => shortLabel(x, pLang)),
+          pLang,
+        );
+        await say(phrase("capturedNext", pLang, { list: names }), pLang, run);
+        return advance(run);
+      }
+
+      // 2. A single answer: use the cleanest slice of what was said.
+      const single = mine ? mine.segment : (multi.currentSegment ?? (multi.anchorsFound ? multi.leading || text : cleanSegment(text) || text));
+      const result = await resolveAnswer(f, single, language, { useClaude, question: localized(f.question, language) });
       if (runRef.current !== run) return;
 
       if (result.status === "ok") {
-        setAnswer({
-          fieldId: f.id,
-          value: result.value,
-          transcript: text,
-          native: result.native,
-          confidence: result.confidence,
-          source,
-        });
-        const shown = result.native && result.native !== result.value ? result.value + " · " + result.native : result.value || "—";
-        push("arzi", "confirm", shown, "en");
+        storeCapture(f, result.value, result.native, result.confidence, text, source);
+        useSession.getState().flashFields([f.id]);
         const readBack = f.type === "phone" || f.type === "aadhaar" || f.type === "pincode" || f.type === "date";
         await say(readBack ? phrase("okValue", pLang, { v: spell(result.value) }) : phrase("ok", pLang), pLang, run);
+        if (runRef.current !== run) return;
+        const verdict = await runChecks(f, run);
+        if (runRef.current !== run) return;
+        if (verdict === "retry") return ask(indexRef.current, run);
         return advance(run);
       }
 
@@ -213,7 +294,7 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
       await say(msg, msgLang, run);
       return listenForAnswer(run);
     },
-    [fields, language, useClaude, push, setAnswer, say, pLang, advance, listenForAnswer, runCommand],
+    [fields, form, language, useClaude, push, say, pLang, advance, listenForAnswer, runCommand, storeCapture, runChecks, ask],
   );
 
   // ---- public controls -------------------------------------------------
@@ -221,15 +302,14 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
   const start = useCallback(async () => {
     const run = ++runRef.current;
     setTurns([]);
-    // Resuming at a chosen field (from Review) skips the greeting.
     if (startAt != null && startAt < fields.length) return ask(startAt, run);
-    const i = firstUnanswered(form, answers);
+    const i = firstUnanswered(form, latestAnswers());
     if (i >= fields.length) return finish(run);
     const intro = phrase("intro", pLang, { n: fields.length });
     push("arzi", "info", intro, pLang);
     await say(intro, pLang, run);
     await ask(i, run);
-  }, [form, answers, fields.length, startAt, pLang, push, say, ask, finish]);
+  }, [form, fields.length, startAt, pLang, push, say, ask, finish]);
 
   const pause = useCallback(() => {
     runRef.current++;
@@ -245,7 +325,6 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
     await ask(indexRef.current, run);
   }, [ask]);
 
-  /** Tap on the orb: listen now if paused, stop if listening, else repeat. */
   const toggle = useCallback(async () => {
     if (phase === "listening") return pause();
     const run = ++runRef.current;
@@ -270,6 +349,28 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
       recognition.abort();
       synthesis.cancel();
       await handleUtterance(text, "typed", run);
+    },
+    [recognition, synthesis, handleUtterance],
+  );
+
+  /** Feed a transcript through the live pipeline as if it had just been heard. */
+  const simulate = useCallback(
+    async (text: string) => {
+      const run = ++runRef.current;
+      recognition.abort();
+      synthesis.cancel();
+      setNotice(null);
+      setPhase("listening");
+      const perChar = Math.min(28, 1100 / Math.max(1, text.length));
+      for (let i = 1; i <= text.length; i++) {
+        if (runRef.current !== run) return;
+        setSimInterim(text.slice(0, i));
+        await new Promise((r) => setTimeout(r, perChar));
+      }
+      await new Promise((r) => setTimeout(r, 350));
+      setSimInterim("");
+      if (runRef.current !== run) return;
+      await handleUtterance(text, "voice", run);
     },
     [recognition, synthesis, handleUtterance],
   );
@@ -304,7 +405,7 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
     phase,
     turns,
     notice,
-    interim: recognition.interim,
+    interim: recognition.interim || simInterim,
     progress,
     voice: { recognitionSupported: recognition.supported, synthesisSupported: synthesis.supported, hasVoice: synthesis.hasVoiceFor(speechLang) },
     start,
@@ -313,6 +414,7 @@ export function useConversation({ form, language, answers, useClaude, startAt, s
     toggle,
     command,
     submitText,
+    simulate,
     jumpTo,
   };
 }

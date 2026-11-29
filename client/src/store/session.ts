@@ -24,9 +24,12 @@ interface SessionState {
   error: string | null;
   /** Field index the Talk step should jump to next (set by Review's re-ask). */
   resumeAt: number | null;
+  /** Fields just captured by voice, keyed by id with a timestamp, for highlight animations. */
+  flash: Record<string, number>;
 
   setLanguage: (language: LanguageCode) => void;
   setResumeAt: (index: number | null) => void;
+  flashFields: (ids: string[]) => void;
   setForm: (form: FormSchema | null) => void;
   patchForm: (patch: Partial<FormSchema>) => void;
   setStep: (step: Step) => void;
@@ -47,6 +50,7 @@ const initial = {
   extracting: false,
   error: null,
   resumeAt: null,
+  flash: {},
 };
 
 export const useSession = create<SessionState>((set) => ({
@@ -54,6 +58,13 @@ export const useSession = create<SessionState>((set) => ({
 
   setLanguage: (language) => set({ language }),
   setResumeAt: (resumeAt) => set({ resumeAt }),
+  flashFields: (ids) =>
+    set((s) => {
+      const now = Date.now();
+      const flash = { ...s.flash };
+      for (const id of ids) flash[id] = now;
+      return { flash };
+    }),
   setForm: (form) => set({ form, answers: {}, error: null }),
   patchForm: (patch) => set((s) => (s.form ? { form: { ...s.form, ...patch } } : {})),
   setStep: (step) => set({ step }),
