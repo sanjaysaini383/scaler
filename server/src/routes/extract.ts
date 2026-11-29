@@ -1,9 +1,22 @@
 import { Router } from "express";
 import { NOT_CONFIGURED_HINT, aiStatus, describeLlmError, generateJson, isAiConfigured } from "../llm.js";
 import { EXTRACTION_SYSTEM, extractionUserPrompt } from "../prompts.js";
-import { ExtractRequest, ExtractionOut, type Extraction, type LanguageCode } from "../schemas.js";
+import { ExtractRequest, ExtractionOut, type BoundingBox, type Extraction, type LanguageCode } from "../schemas.js";
 
 export const extractRouter = Router();
+
+/** Bring a box to page fractions (0..1), whether the model used fractions, percent or a 0..1000 grid. */
+export function normaliseBox(b: BoundingBox | null): BoundingBox | undefined {
+  if (!b) return undefined;
+  const max = Math.max(b.x + b.w, b.y + b.h, b.x, b.y);
+  const scale = max <= 1.05 ? 1 : max <= 100.5 ? 100 : 1000;
+  const c = (n: number) => Math.min(1, Math.max(0, n / scale));
+  const box = { page: b.page, x: c(b.x), y: c(b.y), w: c(b.w), h: c(b.h) };
+  if (box.w <= 0 || box.h <= 0) return undefined;
+  box.w = Math.min(box.w, 1 - box.x);
+  box.h = Math.min(box.h, 1 - box.y);
+  return box;
+}
 
 /** Convert the model's flat output into the client's FormSchema fragment. */
 export function toFormPatch(out: Extraction, language: LanguageCode) {
@@ -30,7 +43,7 @@ export function toFormPatch(out: Extraction, language: LanguageCode) {
           label: loc(o.label_en, o.label_local),
           aliases: o.aliases,
         })) ?? undefined,
-      bbox: f.bbox ?? undefined,
+      bbox: normaliseBox(f.bbox),
     })),
     documents: out.documents.map((d) => ({
       id: d.id,

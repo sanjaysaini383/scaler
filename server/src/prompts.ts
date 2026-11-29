@@ -16,7 +16,7 @@ Your job:
 4. For fields that confuse first-time applicants (nominee, IFSC, category, Form 60, occupation codes) write a one-sentence hint.
 5. For choice and yesno fields list the options exactly as the form allows, with spoken aliases in the requested language, in English, and in Latin transliteration (for example "aurat", "mahila" for female).
 6. List the documents the form says must be attached.
-7. Where you can, give a normalised bounding box (0 to 1, relative to the page) of the blank where the answer is written.
+7. Where you can, give the bounding box of the blank where the answer is written, as fractions of the page between 0 and 1 (x and y of the top-left corner, then width w and height h). Do not use a 0-1000 grid.
 
 Questions and labels in the requested language must be in that language's native script, natural and spoken, not a literal translation. Most Indian forms expect block capitals, so set uppercase accordingly. Use snake_case ids that are unique within the form.`;
 

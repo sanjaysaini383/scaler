@@ -43,13 +43,18 @@ export const OptionOut = z.object({
   aliases: z.array(z.string()).describe("Spoken variants in the requested language, in English, and in Latin transliteration"),
 });
 
+/**
+ * Asked for fractions of the page (0..1). Some models answer on a 0..1000
+ * grid (Gemini's native box format); extract.ts normalises both.
+ */
 export const BoundingBoxOut = z.object({
   page: z.number().int().min(1),
-  x: z.number().min(0).max(1),
-  y: z.number().min(0).max(1),
-  w: z.number().min(0).max(1),
-  h: z.number().min(0).max(1),
+  x: z.number().min(0),
+  y: z.number().min(0),
+  w: z.number().min(0),
+  h: z.number().min(0),
 });
+export type BoundingBox = z.infer<typeof BoundingBoxOut>;
 
 export const FieldOut = z.object({
   id: z.string().describe("snake_case identifier, unique within the form"),

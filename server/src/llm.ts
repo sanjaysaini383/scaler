@@ -126,10 +126,51 @@ function extractJson(text: string): unknown {
   throw new LlmError("The AI model did not return valid JSON.", 502, "bad_json");
 }
 
+/** Schema of the value at `path`, following properties and array items. */
+function schemaAt(root: JsonSchema, path: PropertyKey[]): JsonSchema[] {
+  const chain: JsonSchema[] = [root];
+  let cur: JsonSchema | undefined = root;
+  for (const key of path) {
+    if (!cur) break;
+    const variants: JsonSchema[] = [cur, ...(cur.anyOf ?? []), ...(cur.oneOf ?? [])];
+    cur = typeof key === "number" ? variants.find((v) => v.items)?.items : variants.find((v) => v.properties?.[String(key)])?.properties?.[String(key)];
+    if (cur) chain.push(cur);
+  }
+  return chain;
+}
+
+/**
+ * When an optional (nullable) part of the answer is malformed, e.g. a box
+ * missing its width, keep the rest: set the nearest nullable ancestor to null.
+ */
+function nullOutBroken(value: unknown, root: JsonSchema, paths: PropertyKey[][]): unknown {
+  const copy = structuredClone(value) as Record<PropertyKey, unknown>;
+  let changed = false;
+  for (const path of paths) {
+    const chain = schemaAt(root, path);
+    for (let depth = Math.min(path.length, chain.length - 1); depth >= 1; depth--) {
+      if (!allowsNull(chain[depth])) continue;
+      let parent: Record<PropertyKey, unknown> | undefined = copy;
+      for (const key of path.slice(0, depth - 1)) parent = parent?.[key] as Record<PropertyKey, unknown> | undefined;
+      if (parent && typeof parent === "object") {
+        parent[path[depth - 1]] = null;
+        changed = true;
+      }
+      break;
+    }
+  }
+  return changed ? copy : null;
+}
+
 function parseWithSchema<T extends z.ZodType>(text: string, schema: T): z.infer<T> {
   const raw = extractJson(text);
   const json = z.toJSONSchema(schema) as JsonSchema;
-  const parsed = schema.safeParse(fillDefaults(raw, json));
+  const filled = fillDefaults(raw, json);
+  let parsed = schema.safeParse(filled);
+  if (!parsed.success && filled && typeof filled === "object") {
+    const repaired = nullOutBroken(filled, json, parsed.error.issues.map((i) => i.path));
+    if (repaired) parsed = schema.safeParse(repaired);
+  }
   if (!parsed.success) {
     const first = parsed.error.issues[0];
     throw new LlmError(
@@ -238,43 +279,80 @@ function anthropicProvider(): Provider {
 /** Google Gemini via the REST API. Free keys: https://aistudio.google.com/apikey */
 function geminiProvider(): Provider {
   const key = env("GEMINI_API_KEY") ?? env("GOOGLE_API_KEY")!;
-  const model = env("GEMINI_MODEL") ?? "gemini-flash-latest";
+  // Measured 29 Nov 2026 on a free key: gemini-3.5-flash-lite read a 14-field
+  // form photo in 5-7 s; gemini-3.6-flash took ~23 s; gemini-3.5-flash hit
+  // "high demand" 503s and timeouts; gemini-flash-lite-latest answered a
+  // conversation turn in ~0.8 s and scored 5/5 on Hinglish answer checks;
+  // gemini-flash-latest hung and the 2.5 models are retired. So: fast models
+  // first, a stronger one as fallback, and move on when one is busy.
+  const model = env("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
+  const fastModel = env("GEMINI_FAST_MODEL") ?? "gemini-flash-lite-latest";
+  const fallbacks = (env("GEMINI_FALLBACK_MODELS") ?? "gemini-3.6-flash,gemini-3.5-flash-lite,gemini-flash-lite-latest")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const base = (env("GEMINI_BASE_URL") ?? "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
+  /** Failures worth trying another model for: busy, slow, unknown model, empty reply. */
+  const retryable = new Set(["timeout", "rate_limit", "upstream", "model", "empty", "unreachable", "bad_json"]);
+
+  async function once<T extends z.ZodType>(use: string, opts: GenerateOptions<T>, timeoutMs: number): Promise<z.infer<T>> {
+    const parts: Record<string, unknown>[] = [];
+    if (opts.image) parts.push({ inlineData: { mimeType: opts.image.mediaType, data: opts.image.base64 } });
+    parts.push({ text: opts.user });
+    const data = (await postJson(
+      base + "/models/" + encodeURIComponent(use) + ":generateContent",
+      {
+        systemInstruction: { parts: [{ text: opts.system + schemaInstruction(opts.schema) }] },
+        contents: [{ role: "user", parts }],
+        // Thinking models count reasoning against the output budget, so leave headroom.
+        generationConfig: { responseMimeType: "application/json", maxOutputTokens: Math.max(opts.maxTokens, 8192) },
+      },
+      { "x-goog-api-key": key },
+      timeoutMs,
+      "Gemini",
+    )) as {
+      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
+      promptFeedback?: { blockReason?: string };
+    };
+    if (data?.promptFeedback?.blockReason) throw new LlmError("Gemini declined this request (" + data.promptFeedback.blockReason + ").", 422, "refusal");
+    const cand = data?.candidates?.[0];
+    const text = (cand?.content?.parts ?? [])
+      .filter((p) => !p.thought && typeof p.text === "string")
+      .map((p) => p.text)
+      .join("");
+    if (!text) {
+      const reason = cand?.finishReason ?? "no content";
+      throw new LlmError("Gemini returned no answer (" + reason + ").", reason === "SAFETY" ? 422 : 502, "empty");
+    }
+    return parseWithSchema(text, opts.schema);
+  }
+
   return {
     id: "gemini",
     label: "Gemini",
     model,
     visionModel: model,
     async generate(opts) {
-      const parts: Record<string, unknown>[] = [];
-      if (opts.image) parts.push({ inlineData: { mimeType: opts.image.mediaType, data: opts.image.base64 } });
-      parts.push({ text: opts.user });
-      const data = (await postJson(
-        base + "/models/" + encodeURIComponent(model) + ":generateContent",
-        {
-          systemInstruction: { parts: [{ text: opts.system + schemaInstruction(opts.schema) }] },
-          contents: [{ role: "user", parts }],
-          // Thinking models count reasoning against the output budget, so leave headroom.
-          generationConfig: { responseMimeType: "application/json", maxOutputTokens: Math.max(opts.maxTokens, 8192) },
-        },
-        { "x-goog-api-key": key },
-        opts.timeoutMs ?? 120_000,
-        "Gemini",
-      )) as {
-        candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
-        promptFeedback?: { blockReason?: string };
-      };
-      if (data?.promptFeedback?.blockReason) throw new LlmError("Gemini declined this request (" + data.promptFeedback.blockReason + ").", 422, "refusal");
-      const cand = data?.candidates?.[0];
-      const text = (cand?.content?.parts ?? [])
-        .filter((p) => !p.thought && typeof p.text === "string")
-        .map((p) => p.text)
-        .join("");
-      if (!text) {
-        const reason = cand?.finishReason ?? "no content";
-        throw new LlmError("Gemini returned no answer (" + reason + ").", reason === "SAFETY" ? 422 : 502, "empty");
+      // Conversation turns (low effort, no image) need speed more than depth.
+      const first = opts.effort === "low" && !opts.image ? fastModel : model;
+      const chain = [first, ...fallbacks.filter((m) => m !== first)];
+      const total = opts.timeoutMs ?? 120_000;
+      const deadline = Date.now() + total;
+      let last: unknown = null;
+      for (let i = 0; i < chain.length; i++) {
+        const left = deadline - Date.now();
+        if (left < 2_000) break;
+        // A healthy model answers well inside 30 s; past that it is busy, so leave room for a fallback.
+        const budget = i < chain.length - 1 ? Math.min(left, Math.max(8_000, Math.min(30_000, Math.round(total * 0.4)))) : left;
+        try {
+          return await once(chain[i], opts, budget);
+        } catch (e) {
+          last = e;
+          if (!(e instanceof LlmError) || !retryable.has(e.code)) throw e;
+          console.warn("[arzi] gemini " + chain[i] + " failed (" + e.code + "), trying " + (chain[i + 1] ?? "nothing else"));
+        }
       }
-      return parseWithSchema(text, opts.schema);
+      throw last ?? new LlmError("Gemini took too long to answer.", 502, "timeout");
     },
   };
 }
