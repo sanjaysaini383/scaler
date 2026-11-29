@@ -103,7 +103,3 @@ export function localized(text: Localized | undefined, lang: LanguageCode): stri
   if (!text) return "";
   return text[lang] ?? text.en;
 }
-
-export function fieldOptionLabel(option: FieldOption, lang: LanguageCode): string {
-  return localized(option.label, lang);
-}

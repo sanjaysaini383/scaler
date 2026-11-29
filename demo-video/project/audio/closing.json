@@ -1,9 +1,0 @@
-{
-  "provider": "gemini",
-  "tts_model": "gemini-3.8-flash-lite-tts",
-  "voice": "Sulafat",
-  "lang": "en",
-  "style": "Indian English accent. Warm and proud, a little slower: the closing line of a film. Say 'Bolo, arzi taiyaar' as natural Hindi.",
-  "lines": [{ "id": "n12", "text": "Arzi. Bolo, arzi taiyaar." }],
-  "bgm": { "mode": "none" }
-}

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cancelFakeListen, fakeListen, fakeMicEnabled } from "./fakeMic";
 
 export interface RecognitionResult {
   transcript: string;
@@ -33,7 +32,7 @@ function getRecognizer(): SpeechRecognitionConstructor | null {
 }
 
 export function isRecognitionSupported(): boolean {
-  return fakeMicEnabled() || getRecognizer() !== null;
+  return getRecognizer() !== null;
 }
 
 /**
@@ -55,7 +54,6 @@ export function useSpeechRecognition() {
   const abort = useCallback(() => {
     recRef.current?.abort();
     recRef.current = null;
-    cancelFakeListen();
     setStatus("idle");
     setInterim("");
   }, []);
@@ -65,13 +63,6 @@ export function useSpeechRecognition() {
       const Recognizer = getRecognizer();
       setError(null);
       setInterim("");
-      if (fakeMicEnabled()) {
-        setStatus("listening");
-        return fakeListen((t) => setInterim(t)).then((transcript) => {
-          setStatus("idle");
-          return { transcript, alternatives: [transcript], confidence: 0.95 };
-        });
-      }
       if (!Recognizer) {
         const err = { code: "unsupported" as const, message: ERROR_MESSAGES.unsupported };
         setError(err);

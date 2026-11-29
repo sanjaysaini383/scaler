@@ -105,7 +105,7 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```
 client/src
-  components/   UI primitives (Button, Card, Badge, MicOrb, Waveform, LanguagePicker) and the shell
+  components/   UI primitives (Button, Badge, MicOrb, Waveform, LanguagePicker), the live form preview, nudges, Simulate voice and the shell
   pages/landing Hero with a looping conversation demo, how-it-works, languages, why voice, use cases
   pages/app     Workspace with the five steps and the stepper
   forms/        FormSchema types, three sample forms with Hindi/English questions, demo answers
@@ -114,7 +114,8 @@ client/src
   export/       PDF, JSON and download helpers
   store/        zustand session store
 server/src
-  routes/       extract, localize, validate
+  routes/       extract, extract-batch, localize, validate
+  llm.ts        one interface over Gemini, Groq, Ollama, OpenAI-compatible APIs and Claude
   prompts.ts    stable, cacheable system prompts
   schemas.ts    zod schemas for structured outputs and request bodies
 ```

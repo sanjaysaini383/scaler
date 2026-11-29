@@ -103,7 +103,6 @@ export const LocalizationOut = z.object({
   fields: z.array(LocalizedFieldOut),
   documents: z.array(z.object({ id: z.string(), label_local: z.string() })),
 });
-export type Localization = z.infer<typeof LocalizationOut>;
 
 export const ValidationOut = z.object({
   status: z.enum(["ok", "clarify"]),
@@ -113,7 +112,6 @@ export const ValidationOut = z.object({
   message_local: z.string().nullable().describe("Short spoken follow-up in the user's language, only when clarifying"),
   message_en: z.string().nullable(),
 });
-export type Validation = z.infer<typeof ValidationOut>;
 
 export const ValidateRequest = z.object({
   language: z.enum(LANGUAGE_CODES),
@@ -144,7 +142,6 @@ export const BatchOut = z.object({
   ),
   leftover: z.string().nullable().describe("Any part of the transcript that did not answer a field, or null"),
 });
-export type Batch = z.infer<typeof BatchOut>;
 
 export const BatchRequest = z.object({
   language: z.enum(LANGUAGE_CODES),
